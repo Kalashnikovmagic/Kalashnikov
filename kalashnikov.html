@@ -727,7 +727,7 @@ function render(){
   if(Store.mode==="locked") return; GMC=null;
   const ae=document.activeElement; const fid=ae&&ae.id&&document.getElementById("app").contains(ae)?ae.id:null; let ss=null,se=null; try{ss=ae.selectionStart;se=ae.selectionEnd}catch(e){}
   const v=({today:vTodayTab,train:vTrain,food:vFoodTab,progress:vProgressTab,more:vMore}[UI.tab]||vTodayTab)();
-  $("#app").innerHTML=(UI.newVer?`<div class="banner row between" style="flex-wrap:nowrap"><span><b>Вышло обновление.</b> Нажми, чтобы загрузить новую версию.</span><button class="btn-primary btn-sm" data-a="hardUpdate">Обновить</button></div>`:"")+v;
+  $("#app").innerHTML=(UI.newVer?`<div class="banner row between" style="flex-wrap:nowrap"><span><b>Вышло обновление.</b> Нажми, чтобы загрузить новую версию.</span><button class="btn-primary btn-sm" data-a="hardUpdate">Обновить приложение</button></div>`:"")+v;
   $("#tabs").innerHTML=TABS.map(([id,l,ic])=>`<button data-a="tab" data-v="${id}" ${UI.tab===id?'aria-current="page"':""}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ic}</svg>${l}</button>`).join("");
   renderSheet(); renderRest(); setTimeout(checkGame,0);
   if(fid){ const el=document.getElementById(fid); if(el){ el.focus({preventScroll:true}); try{ if(ss!=null) el.setSelectionRange(ss,se) }catch(e){} } }
@@ -1171,7 +1171,7 @@ function vSettings(){
   ${vTelegram()}
   <div class="eyebrow">Данные</div>
   <section class="card"><h2>Версия приложения</h2><p class="small muted" style="margin:0">${APP_VER.startsWith("__")?"Тестовая сборка":"Сборка от "+new Date(+APP_VER*1000).toLocaleString("ru-RU",{day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"})}. Приложение само проверяет обновления при открытии.</p>
-   <div class="row"><button class="grow" data-a="checkUpd">Проверить обновления</button><button class="grow" data-a="hardUpdate">Перезагрузить</button></div></section>
+   <div class="row"><button class="grow" data-a="checkUpd">Проверить обновления</button><button class="grow" data-a="hardUpdate">Обновить приложение</button></div></section>
   <section class="card"><h2>Резервная копия</h2><p class="small muted" style="margin:0">${Store.mode==="db"?"Данные хранятся в твоём личном хранилище этого приложения. Видеть и менять их можешь только ты.":"Данные хранятся только в этом браузере на этом устройстве. Раз в неделю скачивай резервную копию: если очистить данные браузера, без копии всё пропадёт."}</p>
    ${Store.downloads||Store.mode==="local"?`<button data-a="export">Скачать резервную копию (JSON)</button>`:""}
    <label class="btn" for="import-in">Восстановить из копии</label><input id="import-in" type="file" accept="application/json,.json" hidden data-c="import"></section>`;
