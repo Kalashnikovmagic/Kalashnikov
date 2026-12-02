@@ -841,7 +841,7 @@ function vExList(id,w){ let n=0,out=""; for(let i=0;i<w.ex.length;i++){ const e=
   return out }
 function vExercise(id,w,e,i){
   const prev=prevFor(e.exId,id); const cur=topOf(e.exId,doneSets(e)), pt=prev?topOf(e.exId,prev.sets):null;
-  const diff=cur&&pt&&cur.u===pt.u?cur.v-pt.v:null, du=cur?.u; const bw=EX[e.exId]?.bw; const wc=workCur(e.exId), wu=workUnit(e.exId); const better=diff!=null&&(EX[e.exId]?.assist?diff<0:diff>0);
+  const diff=cur&&pt&&cur.u===pt.u&&!(doneSets(e).length<2&&cur.v<pt.v)?cur.v-pt.v:null, du=cur?.u; const bw=EX[e.exId]?.bw; const wc=workCur(e.exId), wu=workUnit(e.exId); const better=diff!=null&&(EX[e.exId]?.assist?diff<0:diff>0);
   const B=bests(id)[e.exId], pr=e.sets.some(x=>isPR(e.exId,x,B));
   return `<section class="card"><div class="ex-head"><span class="ex-n">${i}</span><div class="grow stack" style="gap:3px">
     <button class="btn-ghost" style="padding:0;justify-content:flex-start;text-align:left;color:var(--ink)" data-a="sheet" data-v="info" data-ex="${e.exId}"><h3>${esc(exName(e.exId))}</h3></button>
@@ -1418,7 +1418,7 @@ const ACT={
   cardio:d=>{const w=S.workouts[d.id]; w.cardio=w.cardio||{}; w.cardio.type=d.v; save("workouts",d.id)},
   cardioDone:d=>{const w=S.workouts[d.id]; w.cardio=w.cardio||{}; w.cardio.done=!w.cardio.done; save("workouts",d.id)},
   setDone:d=>{const [w,e]=findEx(d); const s=e.sets[+d.j]; s.done=!s.done; const wasPR=e.sets.some(x=>x!==s&&isPR(e.exId,x,bests(d.id)[e.exId])); if(s.done&&!s.w){const p=document.getElementById(`w-${e.id}-${d.j}`)?.placeholder; if(p) s.w=p} if(s.done&&!s.r){const p=document.getElementById(`r-${e.id}-${d.j}`)?.placeholder; if(p) s.r=p}
-    if(s.done&&!wasPR&&isPR(e.exId,s,bests(d.id)[e.exId])) setTimeout(()=>confetti(70),200); setTimeout(()=>toast("Новый рекорд: "+exName(e.exId)+" — "+(num(s.w)?fmtN(num(s.w))+" кг × "+s.r:s.r+" повт.")),400);
+    const nowPR=s.done&&!wasPR&&isPR(e.exId,s,bests(d.id)[e.exId]); if(nowPR){ setTimeout(()=>confetti(70),200); setTimeout(()=>toast("Новый рекорд: "+exName(e.exId)+" — "+(num(s.w)?fmtN(num(s.w))+" кг × "+s.r:s.r+" повт.")),400) }
     save("workouts",d.id); if(s.done&&!w.finishedAt){ const p=partner(w,e); if(p&&w.ex.indexOf(e)<w.ex.indexOf(p)) toast("Без отдыха → "+exName(p.exId)); else { const first=p?w.ex[Math.min(w.ex.indexOf(e),w.ex.indexOf(p))]:e; startRest(p?Math.max(e.rest||120,p.rest||120):(e.rest||120),exName(first.exId)) } }},
   addSet:d=>{const [,e]=findEx(d); const l=e.sets[e.sets.length-1]; e.sets.push({w:l?.w??"",r:"",done:false}); save("workouts",d.id)},
   delSet:d=>{const [,e]=findEx(d); if(e.sets.length>1){e.sets.pop(); save("workouts",d.id)}},
