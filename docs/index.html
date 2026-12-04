@@ -320,7 +320,7 @@ const RECIPES=[
   {n:"Хлебцы рисовые Dr. Körner «Паприка Чили»",t:["Завтрак","Обед","Ужин"],fixed:{k:31,p:0.4,f:1.2,c:4.6},unit:"шт.",scales:[1,2,3,4,5],note:"1 хлебец = 8 г · КБЖУ на 1 хлебец с упаковки"},
   {n:"Овсяноблин",t:["Завтрак"],items:[{f:"oats",g:55},{f:"milk",g:80,u:"80 мл"},{f:"egg",g:100,u:"2 шт."},{f:["chicken","turkey"],g:45},{f:"cream_cheese",g:7},{f:"gouda",g:15},{f:"tomato",g:50},{f:"cucumber",g:40},{f:"pickle",g:20},{f:"lettuce",g:20},{f:"jalapeno",g:10},{f:"teriyaki",g:15}]},
   {n:"Овсянка с ягодами",t:["Завтрак"],items:[{f:"oats",g:85,u:"85 г сухих"},{f:"whey",g:15},{f:"banana",g:120},{f:"nectarine",g:70},{f:"nuts",g:20}]},
-  {n:"Несладкая овсянка с индейкой, яйцами и сыром",t:["Завтрак"],items:[{f:"oats",g:80},{f:"tomato",g:100},{f:"cream_cheese",g:20},{f:"gouda",g:20},{f:"egg",g:100,u:"2 варёных яйца"},{f:"turkey",g:100,u:"филе Индилайт"}]},
+  {n:"Несладкая овсянка с индейкой, яйцами и сыром",t:["Завтрак"],items:[{f:"oats",g:80},{f:"tomato",g:100},{f:"cream_cheese",g:20},{f:"gouda",g:20},{f:"egg",g:2,unit:"шт.",gPerUnit:50},{f:"turkey",g:100,u:"филе Индилайт"}]},
   {n:"Курица или индейка с крупой",t:["Обед"],items:[{f:["chicken","turkey"],g:250,u:"250 г готовой, без масла"},{f:["rice","buckwheat","bulgur"],g:80,u:"80 г сухой"},{f:"veg",g:250}]},
   {n:"Творог с греческим йогуртом и ягодами",t:["Ужин"],items:[{f:"tvorog",g:200},{f:"greek",g:80},{f:["banana","nectarine"],g:120},{f:"whey",g:15},{f:"nuts",g:25}]},
 ];
@@ -328,8 +328,8 @@ const RECIPES=[
 const allRecipes=()=>[...RECIPES,...(settings().myRecipes||[])];
 const foodById=id=>FOOD[id]||settings().myFoods?.[id]||{n:"Продукт удалён",k:0,p:0,f:0,c:0};
 function recipeCalc(ri){ const r=allRecipes()[ri], sc=UI.rscale?.[ri]||1, xs=r.unit?` — ${fmtN(sc)} ${r.unit}`:sc!==1?" ×"+fmtN(sc):"";
-  if(r.fixed) return {r,sc,lines:[],t:{k:r.fixed.k*sc,p:r.fixed.p*sc,f:r.fixed.f*sc,c:r.fixed.c*sc},label:r.n+xs}; const sel=UI.rsel[ri]||{}; const lines=r.items.map((it,ii)=>{const id=Array.isArray(it.f)?it.f[sel[ii]||0]:it.f; const fd=foodById(id); const g=num(it.g)*sc, m=g/100;
-  return {ii,id,fd,g,u:sc===1?it.u:"",alts:Array.isArray(it.f)?it.f:null,k:fd.k*m,p:fd.p*m,f:fd.f*m,c:fd.c*m}});
+  if(r.fixed) return {r,sc,lines:[],t:{k:r.fixed.k*sc,p:r.fixed.p*sc,f:r.fixed.f*sc,c:r.fixed.c*sc},label:r.n+xs}; const sel=UI.rsel[ri]||{}; const lines=r.items.map((it,ii)=>{const id=Array.isArray(it.f)?it.f[sel[ii]||0]:it.f; const fd=foodById(id); const qty=num(it.g)*sc, g=qty*(it.unit==="шт."?(it.gPerUnit||50):1), m=g/100;
+  return {ii,id,fd,g,qty,u:sc===1?(it.unit?fmtN(qty)+" "+it.unit:it.u):"",unit:it.unit||"",gPerUnit:it.gPerUnit||1,alts:Array.isArray(it.f)?it.f:null,k:fd.k*m,p:fd.p*m,f:fd.f*m,c:fd.c*m}});
   const t=lines.reduce((a,l)=>({k:a.k+l.k,p:a.p+l.p,f:a.f+l.f,c:a.c+l.c}),{k:0,p:0,f:0,c:0});
   return {r,sc,lines,t,label:r.n+(lines.some(l=>l.alts)?" ("+lines.filter(l=>l.alts).map(l=>foodById(l.id).n.split(" (")[0].toLowerCase()).join(", ")+")":"")+xs} }
 const ARTICLES=[
@@ -1215,12 +1215,12 @@ function countUp(root){ const els=[...root.querySelectorAll("[data-count]")]; co
 async function redrawReport(){ const sh=UI.sheet; if(!sh||sh.type!=="report"||!sh.R) return; if(sh.url) URL.revokeObjectURL(sh.url); sh.url=null; renderSheet();
   const blob=sh.kind==="overlay"?await overlayImage(sh.R,{style:sh.ostyle||"panel"}):await reportImage(sh.R); if(UI.sheet!==sh) return; UI.reportBlob=blob; sh.url=URL.createObjectURL(blob); renderSheet() }
 // Разовая правка состава: только для этого добавления, рецепт не меняется
-function tweakCalc(T){ const R=recipeCalc(T.ri); const lines=R.lines.map((l,j)=>{ const g=T.off[j]?0:num(T.g[j]), m=g/100; return {...l,g,k:l.fd.k*m,p:l.fd.p*m,f:l.fd.f*m,c:l.fd.c*m,changed:!T.off[j]&&Math.round(g)!==Math.round(l.g)} });
+function tweakCalc(T){ const R=recipeCalc(T.ri); const lines=R.lines.map((l,j)=>{ const qty=T.off[j]?0:num(T.g[j]), g=qty*l.gPerUnit, m=g/100; return {...l,g,qty,k:l.fd.k*m,p:l.fd.p*m,f:l.fd.f*m,c:l.fd.c*m,changed:!T.off[j]&&Math.round(qty)!==Math.round(l.qty)} });
   const t=lines.reduce((a,l)=>({k:a.k+l.k,p:a.p+l.p,f:a.f+l.f,c:a.c+l.c}),{k:0,p:0,f:0,c:0}); const off=R.lines.filter((l,j)=>T.off[j]).map(l=>l.fd.n.split(" (")[0].toLowerCase());
   const notes=[off.length?"без "+off.join(", "):"",lines.some(l=>l.changed)?"свои граммы":""].filter(Boolean);
   return {R,lines,t,label:R.label+(notes.length?" — "+notes.join("; "):"")} }
 function tweakTotalTxt(T){ const t=tweakCalc(T).t; return `Итого: <b class="num">${Math.round(t.k)} ккал</b> · Б ${fmtN(r1(t.p))} · Ж ${fmtN(r1(t.f))} · У ${fmtN(r1(t.c))} г` }
-function draftTotal(D){ if(D.mode==="fixed") return {k:num(D.fx.k),p:num(D.fx.p),f:num(D.fx.f),c:num(D.fx.c)}; return D.items.reduce((a,it)=>{ const fd=foodById(it.f), m=num(it.g)/100; return {k:a.k+fd.k*m,p:a.p+fd.p*m,f:a.f+fd.f*m,c:a.c+fd.c*m} },{k:0,p:0,f:0,c:0}) }
+function draftTotal(D){ if(D.mode==="fixed") return {k:num(D.fx.k),p:num(D.fx.p),f:num(D.fx.f),c:num(D.fx.c)}; return D.items.reduce((a,it)=>{ const fd=foodById(it.f), m=num(it.g)*(it.unit==="шт."?(it.gPerUnit||50):1)/100; return {k:a.k+fd.k*m,p:a.p+fd.p*m,f:a.f+fd.f*m,c:a.c+fd.c*m} },{k:0,p:0,f:0,c:0}) }
 function draftTotalTxt(D){ const t=draftTotal(D); return `Итого${D.mode==="fixed"?" на порцию":""}: <b class="num">${Math.round(t.k)} ккал</b> · Б ${fmtN(r1(t.p))} · Ж ${fmtN(r1(t.f))} · У ${fmtN(r1(t.c))} г` }
 function renderSheet(){
   const sh=UI.sheet; const el=$("#sheet"); if(!sh){ el.innerHTML=""; return }
@@ -1278,7 +1278,7 @@ function renderSheet(){
        :`<button class="btn-danger" data-a="photoAsk">Удалить фото</button>`}` }
   else if(sh.type==="recipeTweak"){ const T=sh.T, X=tweakCalc(T), k=UI.day;
     body=`<h2>${esc(X.R.r.n)}</h2><p class="small muted" style="margin:0">Убери лишнее или поменяй граммы. Это только для этого добавления — сам рецепт останется как был.</p>
-     <div class="stack">${X.lines.map((l,j)=>`<div class="row" style="flex-wrap:nowrap;${T.off[j]?"opacity:.45":""}"><input type="checkbox" ${T.off[j]?"":"checked"} data-a="twOff" data-j="${j}" style="width:22px;height:22px;flex:none" aria-label="Оставить ${esc(l.fd.n)}"><span class="grow small" style="${T.off[j]?"text-decoration:line-through":""}">${esc(l.fd.n)}</span><input type="number" inputmode="decimal" style="width:76px" value="${esc(T.g[j])}" data-i="twG" data-j="${j}" id="tw-g-${j}" ${T.off[j]?"disabled":""} aria-label="Граммы"><span class="small muted">г</span><span class="num small" id="tw-k-${j}" style="min-width:58px;text-align:right">${Math.round(l.k)} ккал</span></div>`).join("")}</div>
+     <div class="stack">${X.lines.map((l,j)=>`<div class="row" style="flex-wrap:nowrap;${T.off[j]?"opacity:.45":""}"><input type="checkbox" ${T.off[j]?"":"checked"} data-a="twOff" data-j="${j}" style="width:22px;height:22px;flex:none" aria-label="Оставить ${esc(l.fd.n)}"><span class="grow small" style="${T.off[j]?"text-decoration:line-through":""}">${esc(l.fd.n)}</span><input type="number" inputmode="decimal" style="width:76px" value="${esc(T.g[j])}" data-i="twG" data-j="${j}" id="tw-g-${j}" ${T.off[j]?"disabled":""} aria-label="${l.unit==="шт."?"Количество, штук":"Граммы"}"><span class="small muted">${l.unit||"г"}</span><span class="num small" id="tw-k-${j}" style="min-width:58px;text-align:right">${Math.round(l.k)} ккал</span></div>`).join("")}</div>
      <p style="margin:0" id="tw-total">${tweakTotalTxt(T)}</p>
      <div class="row"><button class="grow" data-a="twReset">Как в рецепте</button><button class="grow btn-primary" data-a="twAdd">Добавить в ${k===todayKey()?"сегодня":fmtD(k)}</button></div>` }
   else if(sh.type==="recipeDel"){ const r=(settings().myRecipes||[]).find(x=>x.id===sh.id); body=`<h2>Удалить «${esc(r?.n||"")}»?</h2><p class="muted" style="margin:0">Блюдо пропадёт из рецептов. Уже записанная еда в дневнике останется.</p><div class="row"><button class="grow" data-a="sheetClose">Оставить</button><button class="grow btn-danger" data-a="recipeDel" data-id="${sh.id}">Удалить</button></div>` }
@@ -1291,7 +1291,7 @@ function renderSheet(){
      ${fx?`<div class="grid2"><label class="field">Ккал на порцию${inp("fx.k","0",D.fx.k)}</label><label class="field">Белки, г${inp("fx.p","0",D.fx.p)}</label><label class="field">Жиры, г${inp("fx.f","0",D.fx.f)}</label><label class="field">Углеводы, г${inp("fx.c","0",D.fx.c)}</label></div>
         <label class="field">Что считать порцией${inp("note","Например: 1 шт. = 8 г, или 100 г",D.note,"text")}</label>
         <label class="check" style="border:0"><button class="box" role="checkbox" aria-checked="${!!D.unit}" data-a="drUnit">${CHECK}</button><span class="txt small">Считать в штуках (выбор 1–5 шт. при добавлении)</span></label>`
-      :`<div class="stack">${D.items.map((it,j)=>`<div class="row" style="flex-wrap:nowrap"><select data-c="drIngF" data-j="${j}" style="flex:1">${ids.map(id=>`<option value="${id}" ${it.f===id?"selected":""}>${esc(foodById(id).n)}</option>`).join("")}</select><input type="number" inputmode="decimal" style="width:84px" placeholder="г" value="${esc(it.g)}" data-i="drIngG" data-j="${j}" id="dr-g-${j}" aria-label="Граммы"><button class="x" data-a="drIngDel" data-j="${j}" aria-label="Убрать">×</button></div>`).join("")}</div>
+      :`<div class="stack">${D.items.map((it,j)=>`<div class="row" style="flex-wrap:nowrap"><select data-c="drIngF" data-j="${j}" style="flex:1">${ids.map(id=>`<option value="${id}" ${it.f===id?"selected":""}>${esc(foodById(id).n)}</option>`).join("")}</select><input type="number" inputmode="decimal" style="width:84px" placeholder="${it.unit==="шт."?"шт.":"г"}" value="${esc(it.g)}" data-i="drIngG" data-j="${j}" id="dr-g-${j}" aria-label="${it.unit==="шт."?"Количество, штук":"Граммы"}"><span class="small muted">${it.unit||"г"}</span><button class="x" data-a="drIngDel" data-j="${j}" aria-label="Убрать">×</button></div>`).join("")}</div>
         <button class="btn-sm" style="align-self:flex-start" data-a="drIngAdd">+ продукт</button>
         <details class="art"><summary class="small">Нет нужного продукта? Добавь свой (на 100 г)</summary><div class="stack" style="margin-top:8px">${inp("nf.n","Название продукта",D.nf.n,"text")}<div class="grid2">${inp("nf.k","ккал",D.nf.k)}${inp("nf.p","Б, г",D.nf.p)}${inp("nf.f","Ж, г",D.nf.f)}${inp("nf.c","У, г",D.nf.c)}</div><button class="btn-sm" data-a="drNfAdd">Добавить продукт в блюдо</button></div></details>`}
      <div class="banner" id="dr-total">${draftTotalTxt(D)}</div>
@@ -1314,7 +1314,7 @@ function renderRest(){
 }
 function startRest(sec,label){ rest.total=sec; rest.end=Date.now()+sec*1000; rest.beeped=false; rest.label=label||""; renderRest() }
 // Проверка обновлений: build.py собирает docs/index.html и docs/version.txt для GitHub Pages
-const APP_VER="1796383746";
+const APP_VER="1796383940";
 async function checkUpdate(manual){ if(APP_VER.startsWith("__")){ if(manual) toast("Проверка обновлений работает в версии с сайта"); return false }
   try{ const v=(await (await fetch("version.txt?t="+Date.now(),{cache:"no-store"})).text()).trim(); if(/^\d+$/.test(v)&&v!==APP_VER&&+v>+APP_VER){ UI.newVer=true; render(); return true } if(manual) toast("У тебя последняя версия") }
   catch(e){ if(manual) toast("Нет связи. Проверь интернет и попробуй снова.") } return false }
@@ -1422,9 +1422,9 @@ const ACT={
     const x=day(d.day); x.food=x.food||[]; x.food.push({id:uid(),n:n||"Приём пищи",k:num(g("fd-k")),p:num(g("fd-p")),f:num(g("fd-f")),c:num(g("fd-c"))}); saveDay(d.day); toast("Записано: "+(n||"Приём пищи"))},
   delFood:d=>{const x=day(d.day); x.food=(x.food||[]).filter(f=>f.id!==d.id); saveDay(d.day)},
   recipeAdd:d=>{const R=recipeCalc(+d.v),t=R.t; const x=day(UI.day); x.food=x.food||[]; x.food.push({id:uid(),n:R.label,k:Math.round(t.k),p:r1(t.p),f:r1(t.f),c:r1(t.c)}); saveDay(UI.day); toast("Добавлено: "+R.r.n)},
-  recipeTweak:d=>{ const ri=+d.v, R=recipeCalc(ri); UI.sheet={type:"recipeTweak",T:{ri,g:R.lines.map(l=>Math.round(l.g)),off:{}}} },
+  recipeTweak:d=>{ const ri=+d.v, R=recipeCalc(ri); UI.sheet={type:"recipeTweak",T:{ri,g:R.lines.map(l=>Math.round(l.qty)),off:{}}} },
   twOff:d=>{ const T=UI.sheet.T; T.off[d.j]=!T.off[d.j] },
-  twReset:()=>{ const T=UI.sheet.T; T.g=recipeCalc(T.ri).lines.map(l=>Math.round(l.g)); T.off={} },
+  twReset:()=>{ const T=UI.sheet.T; T.g=recipeCalc(T.ri).lines.map(l=>Math.round(l.qty)); T.off={} },
   twAdd:()=>{ const X=tweakCalc(UI.sheet.T), t=X.t; if(!X.lines.some(l=>l.g>0)){ toast("Оставь хотя бы один продукт"); return false }
     const x=day(UI.day); x.food=x.food||[]; x.food.push({id:uid(),n:X.label,k:Math.round(t.k),p:r1(t.p),f:r1(t.f),c:r1(t.c)}); saveDay(UI.day); UI.sheet=null; toast("Добавлено: "+X.R.r.n) },
   rsel:d=>{const m=UI.rsel[d.r]||(UI.rsel[d.r]={}); m[d.i]=+d.v},
@@ -1533,7 +1533,7 @@ const ACT={
     st.myFoods={...(st.myFoods||{}),[id]:{n:nf.n.trim(),k:num(nf.k),p:num(nf.p),f:num(nf.f),c:num(nf.c)}}; save("meta","settings"); D.items.push({f:id,g:100}); D.nf={}; toast("Продукт добавлен: укажи граммы") },
   drSave:()=>{ const D=UI.sheet.draft, n=(D.n||"").trim(); if(!n){ toast("Напиши название блюда"); return } if(!D.t.length) D.t=["Завтрак","Обед","Ужин"];
     let r; if(D.mode==="fixed"){ if(!num(D.fx.k)){ toast("Укажи калории на порцию"); return } r={n,t:D.t,fixed:{k:num(D.fx.k),p:num(D.fx.p),f:num(D.fx.f),c:num(D.fx.c)},note:(D.note||"").trim()||"КБЖУ на порцию",...(D.unit?{unit:"шт.",scales:[1,2,3,4,5]}:{})} }
-    else { const items=D.items.filter(x=>num(x.g)>0).map(x=>({f:x.f,g:num(x.g)})); if(!items.length){ toast("Добавь продукты и граммы"); return } r={n,t:D.t,items} }
+    else { const items=D.items.filter(x=>num(x.g)>0).map(x=>({f:x.f,g:num(x.g),...(x.unit?{unit:x.unit,gPerUnit:x.gPerUnit||50}:{})})); if(!items.length){ toast("Добавь продукты и граммы"); return } r={n,t:D.t,items} }
     const st=settings(), list=[...(st.myRecipes||[])]; r.my=true; if(D.id){ r.id=D.id; const i=list.findIndex(x=>x.id===D.id); list[i]=r } else { r.id="m"+uid(); list.push(r) }
     st.myRecipes=list; save("meta","settings"); UI.sheet=null; UI.foodTab="recipes"; toast(D.id?"Блюдо сохранено":"Блюдо добавлено в рецепты") },
   restAdd:()=>{rest.end+=30000; rest.total+=30; rest.beeped=false},
