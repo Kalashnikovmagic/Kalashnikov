@@ -302,7 +302,7 @@ const FOOD={
   egg:{n:"Яйцо куриное",k:148,p:12.58,f:9.94,c:0.76},
   chicken:{n:"Куриная грудка",k:164,p:30.76,f:3.54,c:0},
   turkey:{n:"Грудка индейки",k:135,p:30.06,f:0.74,c:0},
-  turkeySlice:{n:"Филе индейки (нарезка)",k:135,p:30.06,f:0.74,c:0},
+
   cream_cheese:{n:"Творожный сыр",k:352,p:7.52,f:34.9,c:2.69},
   gouda:{n:"Сыр гауда / российский",k:356,p:24.94,f:27.44,c:2.22},
   tomato:{n:"Помидор",k:18,p:0.88,f:0.2,c:3.92},
@@ -327,17 +327,18 @@ const RECIPES=[
   {n:"Капучино",t:["Завтрак","Обед","Ужин"],items:[{f:"espresso",g:30,u:"1 шот"},{f:"milk32",g:170,u:"170 мл"}]},
   {n:"Протеиновый коктейль",t:["Завтрак","Обед","Ужин"],fixed:{k:300,p:34,f:11,c:17}},
   {n:"Хлебцы рисовые Dr. Körner «Паприка Чили»",t:["Завтрак","Обед","Ужин"],fixed:{k:31,p:0.4,f:1.2,c:4.6},unit:"шт.",scales:[1,2,3,4,5],note:"1 хлебец = 8 г · КБЖУ на 1 хлебец с упаковки"},
-  {n:"Овсяноблин",t:["Завтрак"],items:[{f:"oats",g:55},{f:"milk",g:80,u:"80 мл"},{f:"egg",g:2,unit:"шт.",gPerUnit:50},{f:["turkeySlice","chicken"],g:45},{f:"cream_cheese",g:7},{f:"gouda",g:15},{f:"tomato",g:50},{f:"cucumber",g:40},{f:"pickle",g:20},{f:"lettuce",g:20},{f:"jalapeno",g:10},{f:"teriyaki",g:15}]},
+  {n:"Овсяноблин",t:["Завтрак"],items:[{f:"oats",g:55},{f:"milk",g:80,u:"80 мл"},{f:"egg",g:2,unit:"шт.",gPerUnit:50},{f:["turkey","chicken"],g:45},{f:"cream_cheese",g:7},{f:"gouda",g:15},{f:"tomato",g:50},{f:"cucumber",g:40},{f:"pickle",g:20},{f:"lettuce",g:20},{f:"jalapeno",g:10},{f:"teriyaki",g:15}]},
   {n:"Овсянка с ягодами",t:["Завтрак"],items:[{f:"oats",g:85,u:"85 г сухих"},{f:"whey",g:15},{f:"banana",g:120},{f:"nectarine",g:70},{f:"nuts",g:20}]},
-  {n:"Несладкая овсянка с индейкой, яйцами и сыром",t:["Завтрак"],items:[{f:"oats",g:80},{f:"tomato",g:100},{f:"cream_cheese",g:20},{f:"gouda",g:20},{f:"egg",g:2,unit:"шт.",gPerUnit:50},{f:"turkey",g:100,u:"филе Индилайт"}]},
+  {n:"Несладкая овсянка с индейкой, яйцами и сыром",t:["Завтрак"],items:[{f:"oats",g:80},{f:"tomato",g:100},{f:"cream_cheese",g:20},{f:"gouda",g:20},{f:"egg",g:2,unit:"шт.",gPerUnit:50},{f:"turkey",g:100}]},
   {n:"Курица или индейка с крупой",t:["Обед"],items:[{f:["chicken","turkey"],g:250,u:"250 г готовой, без масла"},{f:["rice","buckwheat","bulgur"],g:80,u:"80 г сухой"},{f:"veg",g:250}]},
   {n:"Творог с греческим йогуртом и ягодами",t:["Ужин"],items:[{f:"tvorog",g:200},{f:"greek",g:80},{f:["banana","nectarine"],g:120},{f:"whey",g:15},{f:"nuts",g:25}]},
 ];
 // Свои блюда и продукты хранятся в настройках: settings().myRecipes (список), settings().myFoods (продукты на 100 г)
 const allRecipes=()=>[...RECIPES,...(settings().myRecipes||[])];
 const foodById=id=>FOOD[id]||settings().myFoods?.[id]||{n:"Продукт удалён",k:0,p:0,f:0,c:0};
-const pieceDefault=id=>id==="banana"?120:id==="turkeySlice"?45:0;
-const pieceWeight=id=>pieceDefault(id)?(settings().pieceWeights?.[id]||pieceDefault(id)):0;
+const canonicalFood=id=>id==="turkeySlice"?"turkey":id;
+const pieceDefault=id=>id==="banana"?120:canonicalFood(id)==="turkey"?45:0;
+const pieceWeight=id=>pieceDefault(id)?(settings().pieceWeights?.[canonicalFood(id)]||(canonicalFood(id)==="turkey"&&settings().pieceWeights?.turkeySlice)||pieceDefault(id)):0;
 function ingredient(it,id,scale=1){
   const each=pieceWeight(id),pieces=it.unit==="шт.";
   const unit=each||pieces?"шт.":it.unit||"";
@@ -348,12 +349,13 @@ function ingredient(it,id,scale=1){
   return {qty,g,gPerUnit,unit,u:unit?fmtN(qty)+" "+unit:scale===1?it.u:""};
 }
 function pieceDraft(it){
+  it={...it,f:canonicalFood(it.f)};
   if(!pieceDefault(it.f)||it.unit==="шт.")return {...it};
   const {qty,unit,gPerUnit}=ingredient(it,it.f);
   return {...it,g:Math.round(qty*10000)/10000,unit,gPerUnit}
 }
 function recipeCalc(ri){ const r=allRecipes()[ri], sc=UI.rscale?.[ri]||1, xs=r.unit?` — ${fmtN(sc)} ${r.unit}`:sc!==1?" ×"+fmtN(sc):"";
-  if(r.fixed) return {r,sc,lines:[],t:{k:r.fixed.k*sc,p:r.fixed.p*sc,f:r.fixed.f*sc,c:r.fixed.c*sc},label:r.n+xs}; const sel=UI.rsel[ri]||{}; const lines=r.items.map((it,ii)=>{const id=Array.isArray(it.f)?it.f[sel[ii]||0]:it.f; const fd=foodById(id); const {qty,g,gPerUnit,unit,u}=ingredient(it,id,sc),m=g/100;
+  if(r.fixed) return {r,sc,lines:[],t:{k:r.fixed.k*sc,p:r.fixed.p*sc,f:r.fixed.f*sc,c:r.fixed.c*sc},label:r.n+xs}; const sel=UI.rsel[ri]||{}; const lines=r.items.map((it,ii)=>{const id=canonicalFood(Array.isArray(it.f)?it.f[sel[ii]||0]:it.f); const fd=foodById(id); const {qty,g,gPerUnit,unit,u}=ingredient(it,id,sc),m=g/100;
   return {ii,id,fd,g,qty,u,unit,gPerUnit,alts:Array.isArray(it.f)?it.f:null,k:fd.k*m,p:fd.p*m,f:fd.f*m,c:fd.c*m}});
   const t=lines.reduce((a,l)=>({k:a.k+l.k,p:a.p+l.p,f:a.f+l.f,c:a.c+l.c}),{k:0,p:0,f:0,c:0});
   return {r,sc,lines,t,label:r.n+(lines.some(l=>l.alts)?" ("+lines.filter(l=>l.alts).map(l=>foodById(l.id).n.split(" (")[0].toLowerCase()).join(", ")+")":"")+xs} }
@@ -1004,12 +1006,25 @@ function vMore(){
 function stockList(){
   const list=settings().pantry||[];
   // A legacy balance includes all earlier debits. Convert both sides of the ledger.
-  for(const p of list)if(p.id==="banana"&&!p.pieces){
-    p.base/=120;p.min=(p.min||0)/120;p.pieces=true;
+  for(const p of list){
+    if(p.id==="turkeySlice"){p.id="turkey";p.pieces=true;p.name=FOOD.turkey.n}
+    if(pieceDefault(p.id)&&!p.pieces){
+      p.base/=pieceDefault(p.id);p.min=(p.min||0)/pieceDefault(p.id);p.pieces=true;
+    }
   }
+  // Fold both old rows into one stock item and retain the keys of past deductions.
+  const main=list.find(p=>p.id==="turkey");
+  if(main)for(let i=list.length-1;i>=0;i--){
+    const other=list[i];if(other.id!=="turkey"||other===main)continue;
+    main.base+=other.base;main.min=Math.max(main.min||0,other.min||0);
+    main.priorKeys=[...(main.priorKeys||[]),other.key,...(other.priorKeys||[])];
+    list.splice(i,1)
+  }
+
+
   return list;
 }
-const partCount=b=>b.id==="banana"&&!b.pieces?b.q/120:b.q;
+const partCount=b=>!b.pieces&&b.id!=="turkeySlice"&&pieceDefault(b.id)?b.q/pieceDefault(b.id):b.q;
 const stockUnit=id=>id==="egg"||pieceDefault(id)?"шт.":id==="milk"||id==="milk32"?"мл":id.startsWith("fixed:")?(stockFood(id)?.unit||"порц."):"г";
 const fixedKey=r=>"fixed:"+(r.id||r.n);
 function stockFoods(){
@@ -1027,8 +1042,9 @@ function mealParts(R){
 }
 function remaining(){
   const map=new Map(stockList().map(p=>[p.key,p.base]));
+  const keys=new Map();for(const p of stockList())for(const k of p.priorKeys||[])keys.set(k,p.key);
   if(map.size)for(const w of Object.values(S.weeks)) for(const d of Object.values(w.days||{}))
-    for(const f of d.food||[]) for(const b of f.used||[]) if(map.has(b.key))map.set(b.key,map.get(b.key)-partCount(b));
+    for(const f of d.food||[]) for(const b of f.used||[]){const key=keys.get(b.key)||b.key;if(map.has(key))map.set(key,map.get(key)-partCount(b))}
   for(const [key,n] of map)map.set(key,r1(n));
   return map
 }
@@ -1041,11 +1057,11 @@ function putMeals(k,meals){
   let short=false;
   for(const meal of meals){
     const food={...meal,id:uid(),used:[]};
-    // Replayed portions from the old pancake used the generic turkey identifier.
-    if(meal.n?.startsWith("Овсяноблин (грудка индейки)"))
-      food.parts=(food.parts||[]).map(b=>b.id==="turkey"?{id:"turkeySlice",q:r1(b.q/45),pieces:true}:b);
+
+
+
     for(const part of food.parts||[]){
-      const p=list.find(p=>p.id===part.id);if(!p||!(part.q>0))continue;
+      const p=list.find(p=>p.id===canonicalFood(part.id));if(!p||!(part.q>0))continue;
       const requested=r1(partCount(part)),q=Math.min(requested,p.left);if(q<requested)short=true;
       if(q>0)food.used.push({key:p.key,q,pieces:!!pieceDefault(p.id),id:p.id,name:stockName(p)});
       p.left=r1(p.left-q)
@@ -1056,7 +1072,7 @@ function putMeals(k,meals){
   toast(short?"Еда записана. Запасов не хватило, списан только остаток.":meals.length===1?"Добавлено · "+meals[0].n:"Добавлено за день · "+meals.length)
 }
 function usedText(f){
-  const s=(f.used||[]).map(b=>b.name+" −"+fmtN(partCount(b))+" "+stockUnit(b.id)).join(" · ");
+  const s=(f.used||[]).map(b=>(canonicalFood(b.id)==="turkey"?FOOD.turkey.n:b.name)+" −"+fmtN(partCount(b))+" "+stockUnit(b.id)).join(" · ");
   return s?`<small class="spent">${esc(s)}</small>`:""
 }
 function stockPage(){
@@ -1067,7 +1083,7 @@ function stockPage(){
     <button class="icon-btn" data-a="stockMore" data-key="${esc(p.key)}" aria-label="Пополнить · ${esc(stockName(p))}">＋</button></div>`).join("")}</section>`:"";
   return `<div class="row between"><button data-a="stockOpen" class="btn-primary">＋ Продукт</button>${list.length?`<button data-a="stockEat">Записать еду</button>`:""}</div>
   ${group("Купить",low)}${group("В наличии",ok)}
-  ${list.length?"":`<section class="card"><h2>Что есть дома?</h2><span class="small muted">Выбери продукт и укажи остаток. Начать можно с ингредиентов завтрака.</span><div class="row">${["egg","banana","turkeySlice","oats","turkey","tvorog","greek","milk32"].map(id=>`<button class="chip" data-a="stockOpen" data-id="${id}">＋ ${esc(stockFood(id).n)}</button>`).join("")}</div></section>`}
+  ${list.length?"":`<section class="card"><h2>Что есть дома?</h2><span class="small muted">Выбери продукт и укажи остаток. Начать можно с ингредиентов завтрака.</span><div class="row">${["egg","banana","turkey","oats","tvorog","greek","milk32"].map(id=>`<button class="chip" data-a="stockOpen" data-id="${id}">＋ ${esc(stockFood(id).n)}</button>`).join("")}</div></section>`}
   <p class="small muted" style="margin:0">Рецепты списывают ингредиенты по составу порции. При удалении записи расход возвращается. Знак «＋» пополняет запас без записи в дневник.</p>`
 }
 function stockSheet(sh){
@@ -1444,7 +1460,7 @@ function renderRest(){
 }
 function startRest(sec,label){ rest.total=sec; rest.end=Date.now()+sec*1000; rest.beeped=false; rest.label=label||""; renderRest() }
 // Проверка обновлений: build.py собирает docs/index.html и docs/version.txt для GitHub Pages
-const APP_VER="1797160002";
+const APP_VER="1797160003";
 async function checkUpdate(manual){ if(APP_VER.startsWith("__")){ if(manual) toast("Проверка обновлений работает в версии с сайта"); return false }
   try{ const v=(await (await fetch("version.txt?t="+Date.now(),{cache:"no-store"})).text()).trim(); if(/^\d+$/.test(v)&&v!==APP_VER&&+v>+APP_VER){ UI.newVer=true; render(); return true } if(manual) toast("У тебя последняя версия") }
   catch(e){ if(manual) toast("Нет связи. Проверь интернет и попробуй снова.") } return false }
