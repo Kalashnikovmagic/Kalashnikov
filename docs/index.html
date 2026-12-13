@@ -300,7 +300,7 @@ const FOOD={
   milk32:{n:"Молоко 3,2%",k:62,p:3.32,f:3.35,c:4.66},
   espresso:{n:"Эспрессо",k:2,p:0.12,f:0.18,c:0},
   egg:{n:"Яйцо куриное",k:148,p:12.58,f:9.94,c:0.76},
-  chicken:{n:"Куриная грудка",k:164,p:30.76,f:3.54,c:0},
+  chicken:{n:"Куриное филе",k:164,p:30.76,f:3.54,c:0},
   turkey:{n:"Грудка индейки",k:135,p:30.06,f:0.74,c:0},
 
   cream_cheese:{n:"Творожный сыр",k:352,p:7.52,f:34.9,c:2.69},
@@ -1072,7 +1072,7 @@ function putMeals(k,meals){
   toast(short?"Еда записана. Запасов не хватило, списан только остаток.":meals.length===1?"Добавлено · "+meals[0].n:"Добавлено за день · "+meals.length)
 }
 function usedText(f){
-  const s=(f.used||[]).map(b=>(canonicalFood(b.id)==="turkey"?FOOD.turkey.n:b.name)+" −"+fmtN(partCount(b))+" "+stockUnit(b.id)).join(" · ");
+  const s=(f.used||[]).map(b=>(canonicalFood(b.id)==="turkey"?FOOD.turkey.n:b.id==="chicken"?FOOD.chicken.n:b.name)+" −"+fmtN(partCount(b))+" "+stockUnit(b.id)).join(" · ");
   return s?`<small class="spent">${esc(s)}</small>`:""
 }
 function stockPage(){
@@ -1460,7 +1460,7 @@ function renderRest(){
 }
 function startRest(sec,label){ rest.total=sec; rest.end=Date.now()+sec*1000; rest.beeped=false; rest.label=label||""; renderRest() }
 // Проверка обновлений: build.py собирает docs/index.html и docs/version.txt для GitHub Pages
-const APP_VER="1797160003";
+const APP_VER="1797160004";
 async function checkUpdate(manual){ if(APP_VER.startsWith("__")){ if(manual) toast("Проверка обновлений работает в версии с сайта"); return false }
   try{ const v=(await (await fetch("version.txt?t="+Date.now(),{cache:"no-store"})).text()).trim(); if(/^\d+$/.test(v)&&v!==APP_VER&&+v>+APP_VER){ UI.newVer=true; render(); return true } if(manual) toast("У тебя последняя версия") }
   catch(e){ if(manual) toast("Нет связи. Проверь интернет и попробуй снова.") } return false }
