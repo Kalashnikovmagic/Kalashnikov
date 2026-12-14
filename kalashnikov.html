@@ -56,6 +56,14 @@ input[type=number]{font-variant-numeric:tabular-nums}
 label.field{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted);min-width:0}
 .seg{display:flex;background:var(--surface2);border-radius:11px;padding:3px;gap:2px}
 .seg button{flex:1;background:transparent;padding:7px 6px;font-size:13px;border-radius:8px}
+.seg[aria-label="Раздел питания"] button{min-width:0;padding:9px 2px;font-size:clamp(11px,3.3vw,13px)}
+.srow{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
+.srow button{min-height:40px}
+.sname{display:grid;flex:1;min-width:0;justify-content:start;gap:3px;text-align:left;background:none;padding:0;overflow-wrap:anywhere}
+.sleft{padding:7px 9px;font-size:14px;background:var(--green-soft);color:var(--green)}
+.scarce{background:var(--red-soft);color:var(--red)}
+.spent{display:block;color:var(--muted);font-size:11px;margin-top:3px}
+
 .seg button[aria-pressed=true]{background:var(--surface);color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.12)}
 .chip{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;background:var(--surface2);font-size:12px;font-weight:500}
 .chip.up{background:var(--green-soft);color:var(--green)} .chip.down{background:var(--red-soft);color:var(--red)}
@@ -184,6 +192,22 @@ details.art p,details.art li{color:var(--ink);max-width:65ch}
 .lock{min-height:60vh;display:grid;place-items:center;text-align:center}
 @media (max-width:420px){ h1{font-size:24px} .kpi .v{font-size:21px} }
 @media (prefers-reduced-motion:no-preference){ .box,.seg button{transition:background .15s} }
+
+/* Visual catalog: compact, stable dimensions in light and dark themes */
+.visual-thumb{display:inline-flex;align-items:center;justify-content:center;flex:none;width:42px;height:42px;border-radius:11px;background:linear-gradient(145deg,#f6f5ee,#e7e8e1);overflow:hidden;vertical-align:middle;border:1px solid rgba(135,145,131,.18)}
+.visual-thumb svg{width:100%;height:100%;display:block}
+.visual-thumb.visual-ex{background:linear-gradient(145deg,#e9eeeb,#cdd6d3)}
+.visual-thumb.v-mini{width:30px;height:30px;border-radius:8px}
+.visual-thumb.v-large{width:62px;height:62px;border-radius:13px}
+.visual-thumb.v-cover{width:86px;height:86px;border-radius:15px}
+.visual-title{display:flex;align-items:center;gap:10px;flex:1;min-width:0}
+.visual-title>span:not(.visual-thumb),.visual-title>div{min-width:0;overflow-wrap:anywhere}
+.visual-recipe{display:flex;align-items:center;gap:12px;min-width:0}
+.visual-recipe h3{margin:0;overflow-wrap:anywhere}
+.visual-ex-index{display:flex;flex-direction:column;align-items:center;gap:3px;flex:none}
+.visual-ex-index .ex-n{font-size:13px;min-width:0}
+.visual-meal .num{white-space:nowrap;font-size:11px}
+@media(max-width:360px){.visual-thumb{width:36px;height:36px}.visual-thumb.v-large{width:50px;height:50px}.visual-thumb.v-cover{width:65px;height:65px}.visual-meal .num{font-size:10px}}
 </style>
 
 <div id="app"><div class="card"><h2>Загружаю…</h2><p class="muted">Подключаю твои данные: привычки, задачи и тренировки.</p></div></div>
@@ -194,6 +218,83 @@ details.art p,details.art li{color:var(--ink);max-width:65ch}
 
 <script>
 "use strict";
+
+/* ---------- Локальные визуальные миниатюры, без сетевых запросов ---------- */
+const VIS_FOOD={
+ oats:"grain",milk:"milk",milk32:"milk",espresso:"coffee",egg:"egg",chicken:"chicken",turkey:"turkey",turkeySlice:"turkey",cream_cheese:"cream",gouda:"cheese",tomato:"tomato",cucumber:"cucumber",veg:"salad",pickle:"cucumber",lettuce:"lettuce",jalapeno:"pepper",teriyaki:"sauce",whey:"protein",banana:"banana",nectarine:"fruit",nuts:"nuts",rice:"rice",buckwheat:"grain",bulgur:"grain",tvorog:"curd",greek:"cream"
+};
+const VIS_RULES=[
+ [/овсяноблин|блин|панкейк/,"pancake"],[/несладкая овсянка|овсянка.*индейк/,"savory"],[/куриц.*круп|индейк.*круп|куриц.*рис|филе.*рис|куриц.*греч/,"lunch"],[/творог.*йогурт|творог.*банан/,"dessert"],[/овсянка|каша/,"porridge"],[/капучино|латте|кофе|эспрессо/,"coffee"],[/коктейль|шейк/,"shake"],[/хлебц|крекер/,"cracker"],[/банан/,"banana"],[/яйц/,"egg"],[/индейк/,"turkey"],[/куриц|курин/,"chicken"],[/творожный сыр|йогурт|сметан/,"cream"],[/творог/,"curd"],[/сыр/,"cheese"],[/молоко|кефир/,"milk"],[/овсяные хлопья|греч|булгур/,"grain"],[/рис/,"rice"],[/помидор.*огурец|салат/,"salad"],[/помидор|томат/,"tomato"],[/огурец/,"cucumber"],[/салат|зелень/,"lettuce"],[/перец|халапеньо/,"pepper"],[/соус/,"sauce"],[/протеин/,"protein"],[/нектарин|персик|яблок/,"fruit"],[/орех/,"nuts"],[/макарон|паста/,"pasta"],[/рыб|лосос|семг/,"fish"],[/хлеб/,"cracker"],[/шоколад|печень|конфет/,"snack"]
+];
+function visualFood(name,id){return (Object.prototype.hasOwnProperty.call(VIS_FOOD,id)?VIS_FOOD[id]:null)||VIS_RULES.find(([rx])=>rx.test(String(name||"").toLowerCase().replace(/ё/g,"е")))?.[1]||"meal"}
+const vEllipse=(x,y,rx,ry,c,extra="")=>'<ellipse cx="'+x+'" cy="'+y+'" rx="'+rx+'" ry="'+ry+'" fill="'+c+'" '+extra+'/>';
+const vPath=(d,c,stroke="none",w=1)=>'<path d="'+d+'" fill="'+c+'" stroke="'+stroke+'" stroke-width="'+w+'" stroke-linecap="round" stroke-linejoin="round"/>';
+const vRect=(x,y,w,h,r,c)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+r+'" fill="'+c+'"/>';
+const vDots=(n,c,rx=2,ry=1)=>Array.from({length:n},(_,i)=>vEllipse(32+Math.cos(i*2.399)*Math.sqrt(i/n)*18,31+Math.sin(i*2.399)*Math.sqrt(i/n)*11,rx,ry,Array.isArray(c)?c[i%c.length]:c,'transform="rotate('+((i*37)%180)+' '+(32+Math.cos(i*2.399)*Math.sqrt(i/n)*18)+' '+(31+Math.sin(i*2.399)*Math.sqrt(i/n)*11)+')"')).join("");
+const vPlate=()=>vEllipse(32,45,25,11,"#c7c4b8")+vEllipse(32,37,29,20,"#fafaf5")+vEllipse(32,37,23,14,"#dcded7")+vEllipse(32,35,22,13,"#fff");
+const vBowl=(c)=>vPath("M7 32 Q9 57 32 57 Q55 57 57 32","#d6d9d4")+vEllipse(32,31,26,15,"#fdfcf8")+vEllipse(32,31,22,12,c);
+const vLeaf=(x,y,c="#5b963c")=>vPath("M"+x+" "+y+" q-10 -13 -14 0 q8 8 14 0",c);
+const vEgg=(x,y)=>vEllipse(x,y,10,14,"#f4e3c9",'transform="rotate(18 '+x+' '+y+')"')+vEllipse(x-3,y-4,4,7,"#fff5e3");
+function foodArt(key){
+ switch(key){
+ case "banana":return vPath("M13 18 Q12 46 36 49 Q50 48 53 24 Q57 47 44 55 Q18 64 10 39 Q7 27 13 18","#d9a227")+vPath("M14 16 Q18 44 39 44 Q51 42 54 21 Q59 40 47 49 Q24 57 13 35 Q9 24 14 16","#f4ce47")+vPath("M13 17 l-3 -7 4 -2 4 9 M53 21 l2 -5 3 2 -2 7","#786346");
+ case "egg":return vEgg(23,37)+vEgg(41,32)+vEllipse(33,48,13,5,"#e4d7c3")+vEllipse(33,44,13,10,"#fff9ee")+vEllipse(33,44,6,6,"#efb239");
+ case "chicken":case "turkey":return vPath("M8 40 Q5 20 24 16 Q40 10 55 27 Q62 43 40 49 Q22 55 8 40",key==="turkey"?"#d99b86":"#e7aa94")+vPath("M13 35 Q15 19 29 20 Q44 18 51 30 M19 43 Q31 34 48 35","none","#f9d1be",3)+vLeaf(51,48);
+ case "tomato":return vEllipse(23,38,16,15,"#d84b35")+vEllipse(43,32,14,14,"#e65b3b")+vPath("M23 23 l-8 -4 5 7 -8 3 9 1 4 7 3 -8 8 -4 -9 0 -2 -5 M43 17 l-6 7 -7 -1 9 6 5 -4 9 -3 -9 -1","#488344");
+ case "cucumber":return vPath("M13 49 Q2 43 12 33 L40 13 Q53 8 57 21 Q60 28 48 36 L23 52 Q18 55 13 49","#4e8846")+vPath("M14 42 L47 19","none","#8ebd65",3)+vEllipse(46,45,12,8,"#437e39")+vEllipse(46,44,10,6,"#cee4a1")+vDots(6,"#a4bf73",1,1);
+ case "pepper":return vPath("M15 19 Q35 9 49 23 Q59 41 13 54 Q26 44 20 35 Q9 28 15 19","#458844")+vPath("M24 18 Q20 9 32 9","none","#326037",4)+vPath("M20 24 Q31 19 38 25","none","#93c66b",3);
+ case "lettuce":case "salad":return vBowl("#659b4b")+[0,1,2,3,4,5].map(i=>vLeaf(20+(i%3)*12,22+Math.floor(i/3)*12,i%2?"#8dbd60":"#417e42")).join("")+(key==="salad"?vEllipse(26,35,7,5,"#ed684b")+vEllipse(44,27,6,5,"#e35840")+vEllipse(34,30,7,4,"#d2e7a4"):"");
+ case "milk":return vPath("M19 11 L43 11 49 22 49 55 15 55 15 22 Z","#f5f7f3")+vPath("M19 11 L43 11 49 22 25 22 Z","#b9d1df")+vRect(15,34,34,14,1,"#79abc8")+vRect(30,8,12,5,2,"#e1e9e9")+vPath("M30 37 Q22 47 32 47 Q42 47 34 37 Z","#fff");
+ case "coffee":return vEllipse(32,48,28,8,"#d5d4cb")+vPath("M48 24 Q66 19 61 36 Q58 43 48 42","none","#eeeae0",6)+vPath("M9 24 Q9 48 31 48 Q51 48 53 24","#faf9f2")+vEllipse(31,24,22,13,"#a76d3e")+vEllipse(31,24,18,10,"#c38d5c")+vPath("M31 34 Q6 20 20 17 Q28 15 31 23 Q35 15 43 17 Q56 22 31 34","#fff1d2");
+ case "shake":return vPath("M20 17 L44 17 40 56 24 56 Z","#d3b99e")+vRect(18,12,28,7,3,"#444d50")+vRect(28,6,14,7,2,"#353c40")+vRect(23,28,18,17,3,"#e8ddce")+vPath("M32 30 l-5 8 6 -1 -2 7 8 -10 -6 1z","#776247");
+ case "protein":return vRect(16,12,32,44,6,"#e2e4df")+vRect(15,8,34,9,3,"#4b5255")+vRect(18,27,28,19,3,"#535e61")+vPath("M34 28 l-8 9 7 0 -4 8 12 -12 -8 1z","#d4e999");
+ case "cheese":return vPath("M8 29 L43 15 56 35 56 50 8 50 Z","#e6b84a")+vPath("M8 29 L43 15 56 35 8 39 Z","#f4d57a")+vEllipse(30,29,4,3,"#d3a33c")+vEllipse(46,34,3,2,"#d3a33c")+vEllipse(20,44,4,3,"#c89837")+vEllipse(43,45,3,3,"#c89837");
+ case "fruit":return vEllipse(32,36,21,21,"#e69a4c")+vEllipse(25,33,13,17,"#e87643")+vPath("M33 16 Q44 12 49 10 Q44 22 33 16","#538b45")+vPath("M33 16 l3 -7","none","#6f5438",2);
+ case "sauce":return vRect(22,16,20,40,5,"#704130")+vRect(24,7,16,11,2,"#393b3b")+vRect(20,28,24,16,2,"#e3cf9b")+vPath("M26 36 h12","none","#84543c",2);
+ case "rice":return vBowl("#f5efdf")+vDots(46,["#fffaf0","#e6dfc7","#f2ead8"],2.5,1.1);
+ case "grain":return vBowl("#b99a69")+vDots(40,["#e5ca9b","#c9a87a","#f2d8ab"],2.6,1.4);
+ case "nuts":return vBowl("#ba9061")+vDots(19,["#e4c08a","#986743","#c79b6a"],4,2.4);
+ case "cream":case "curd":return vBowl("#fff9ed")+vDots(29,key==="curd"?["#ece5d2","#fffdf1"]:"#f8f6ea",3,2);
+ case "porridge":case "savory":case "dessert":return vBowl(key==="dessert"?"#f5f2e7":"#d6b98b")+vDots(32,["#eed7ae","#d4b68a","#f4e4c4"],2.4,1.4)+(key==="savory"?vEllipse(23,31,9,7,"#fff8e9")+vEllipse(23,31,4,4,"#eab13a")+vEllipse(42,27,7,5,"#df694c")+vLeaf(43,37):vEllipse(23,26,5,5,"#934453")+vEllipse(39,29,5,5,"#4f5c80")+vEllipse(30,35,6,5,"#f8e6a5")+vEllipse(43,36,6,5,"#f4d992"));
+ case "pancake":return vPlate()+vPath("M10 31 Q18 17 38 20 L53 38 Q45 49 18 43 Z","#c98d4e")+vPath("M10 29 Q20 14 38 18 L53 35 Q32 42 10 29","#e8ba70")+vPath("M18 29 L41 33","none","#a96d37",2)+vLeaf(50,39)+vEllipse(40,36,5,3,"#d65b43");
+ case "lunch":case "fish":case "pasta":return vPlate()+vEllipse(23,32,13,10,"#eee1b9")+vDots(22,"#faf2d9",2.4,1)+vPath("M31 24 Q42 17 51 30 L44 43 Q29 44 29 34Z",key==="fish"?"#e99b71":"#c88a50")+vPath("M34 30 l12 4 M32 35 l12 4","none","#875334",1.8)+vLeaf(23,44)+vEllipse(19,44,5,4,"#dd614c");
+ case "cracker":case "snack":return vEllipse(25,36,17,17,key==="snack"?"#9b6648":"#dfbc83")+vEllipse(42,31,15,15,key==="snack"?"#79503b":"#ecd09a")+vDots(22,key==="snack"?"#563829":"#ba9864",1.5,1.4);
+ default:return vPlate()+vPath("M24 24 v22 M20 24 v9 q4 5 8 0 v-9 M40 24 q-7 12 0 15 v7","none","#8b9289",3);
+ }
+}
+const VIS_EX={leg_curl:"legcurl",leg_ext:"legext",leg_press:"legpress",row_seated:"row",lat_pull:"lat",pullover_machine:"lat",db_incline:"incline",hammer_press:"press",dips_machine:"dip",bench:"bench",chest_horiz:"press",shoulder_machine:"overhead",shoulder_new:"overhead",cable_lateral:"lateral",db_seated_press:"overhead",rear_delt:"rear",scott:"scott",barbell_curl:"curl",hammer:"curl",biceps_machine:"scott",rope_oh:"trioh",pushdown:"pushdown",tri_behind:"pushdown",pullup:"pullup",pullup_assist:"pullup",back_row:"row",chest_press:"press",chest_machine:"press",smith_press:"bench",lateral_machine:"lateral",ohp_machine:"overhead",cable_cross_rear:"rear",delt_machine:"lateral",scott_machine:"scott",hack_squat:"legpress",calf_raise:"calf",knee_raise:"kneeraise",cross_crunch:"crunch"};
+function exerciseArt(key){
+ const frame="#9aa5a9",pad="#48565c",skin="#d8ae8c",shirt="#748e57",pants="#37434b";
+ const L=(d,c=frame,w=3)=>vPath(d,"none",c,w);
+ const H=(x,y)=>vEllipse(x,y,5,6,skin);
+ const T=(d)=>L(d,shirt,9);
+ const A=(d)=>L(d,skin,4);
+ const P=(d)=>L(d,pants,6);
+ const B=(x,y)=>vRect(x-5,y-3,10,6,2,pad);
+ let art="";
+ switch(key){
+ case "bench":case "incline":art=L("M10 55 H55 M15 55 V40 M45 55 V40 M12 11 V47 M52 11 V47")+L(key==="incline"?"M17 29 L40 43 H50":"M12 41 H51",pad,5)+H(17,key==="incline"?24:33)+T(key==="incline"?"M23 29 L37 40":"M24 36 H39")+P("M38 40 L48 43 L50 54")+A("M26 34 L27 23 L29 19 M33 37 L39 22 L41 19")+L("M12 18 H52",pad,2)+B(17,18)+B(47,18);break;
+ case "legpress":art=L("M8 55 H58 M13 55 L40 10 M28 55 L55 17 M39 18 L53 27",frame,4)+L("M10 42 L24 50",pad,6)+H(15,34)+T("M20 39 L29 46")+P("M29 46 L38 35 L45 28")+L("M42 25 L54 33",pad,5);break;
+ case "legcurl":case "legext":art=L("M12 55 H54 M20 55 V37 M42 55 V36")+L("M19 34 H44 M18 34 V17",pad,5)+H(23,13)+T("M23 22 V32")+P(key==="legcurl"?"M25 35 H43 L39 50":"M25 35 H43 L52 35")+A("M25 23 L37 30")+vEllipse(key==="legcurl"?39:51,key==="legcurl"?50:35,5,4,pad);break;
+ case "lat":case "pullup":case "kneeraise":case "dip":art=L("M10 56 V8 H54 V56 M8 56 H56 M19 13 H45",frame,3)+H(32,23)+T("M32 31 V40")+A(key==="dip"?"M28 30 L20 40 L20 31 M36 30 L44 40 L44 31":"M28 30 L22 23 L20 13 M36 30 L42 23 L44 13")+P(key==="kneeraise"?"M29 41 L22 35 L20 44 M35 41 L42 35 L44 44":"M29 41 L27 53 M35 41 L37 53")+(key==="lat"?L("M23 45 H41 M32 45 V56",pad,4):"");break;
+ case "row":art=L("M8 55 H57 M12 55 V12 H18 V40 M22 43 H46 M31 43 V55",frame,3)+H(42,21)+T("M40 28 L37 41")+P("M37 41 L24 46 L15 45")+A("M40 30 L30 34 L21 31")+L("M20 31 H12",pad,2);break;
+ case "overhead":case "press":art=L("M13 55 H53 M31 55 V43 M18 43 V22 M14 13 H50 V55",frame,3)+L("M20 42 H37 M20 22 V42",pad,5)+H(30,18)+T("M30 26 V39")+P("M30 39 L42 43 L44 54")+A(key==="overhead"?"M27 27 L19 22 L19 12 M33 27 L41 22 L41 12":"M28 28 L20 33 L13 29 M34 28 L43 31 L51 26")+B(19,key==="overhead"?11:29)+B(41,key==="overhead"?11:26);break;
+ case "scott":case "curl":art=(key==="scott"?L("M12 55 H50 M20 55 V32 M17 33 L39 40",frame,4):"")+H(31,13)+T("M31 22 V39")+P("M29 39 L26 54 M34 39 L37 54")+A("M27 24 L20 36 L19 25 M35 24 L42 36 L43 25")+B(19,24)+B(43,24);break;
+ case "trioh":case "pushdown":art=L("M11 55 V8 H50 M10 55 H25 M47 8 V23",frame,3)+H(32,18)+T("M32 26 V40")+P("M29 40 L26 55 M35 40 L39 55")+A(key==="trioh"?"M29 27 L25 13 L32 9 M35 27 L41 13 L35 9":"M29 27 L25 37 L35 44 M35 27 L39 37 L41 44")+L(key==="trioh"?"M47 8 L34 9":"M47 8 L39 44",pad,1.5);break;
+ case "rear":case "lateral":art=H(32,13)+T("M32 22 V39")+P("M29 39 L25 55 M35 39 L39 55")+A("M28 25 L17 27 L8 23 M36 25 L47 27 L56 23")+B(8,23)+B(56,23);break;
+ case "calf":art=L("M13 56 H50 M15 51 H47",pad,4)+H(32,11)+T("M32 19 V34")+P("M29 34 L27 48 L31 52 M35 34 L37 48 L41 52")+A("M28 21 L22 34 M36 21 L42 34");break;
+ case "crunch":art=L("M7 53 H57",frame,3)+H(15,40)+T("M23 44 L35 48")+P("M35 48 L44 30 L54 49")+A("M24 43 L31 33 L19 36");break;
+ default:art=L("M10 32 H54",pad,5)+vRect(8,20,10,24,3,pad)+vRect(46,20,10,24,3,pad)+vRect(3,25,5,14,2,frame)+vRect(56,25,5,14,2,frame);
+ }
+ return art;
+}
+function visualThumb(kind,key,size=""){
+ const isEx=kind==="ex", art=isEx?exerciseArt(key):foodArt(key);
+ return '<span class="visual-thumb '+size+(isEx?' visual-ex':'')+'" aria-hidden="true"><svg viewBox="0 0 64 64" focusable="false" xmlns="http://www.w3.org/2000/svg">'+art+'</svg></span>';
+}
+const foodThumb=(name,id,size)=>visualThumb("food",visualFood(name,id),size);
+const exThumb=(id,size)=>visualThumb("ex",VIS_EX[id]||"generic",size);
+
 /* ---------- справочник упражнений (из FullBody, FullBody1, FullBody2 и старого трекера) ---------- */
 const EX = {
   leg_curl:{n:"Сгибания ног в тренажёре",g:"Ноги",tip:"Таз прижат к скамье, валик над пятками. Сгибай до упора, опускай медленно 2–3 секунды."},
@@ -264,8 +365,9 @@ const FOOD={
   milk32:{n:"Молоко 3,2%",k:62,p:3.32,f:3.35,c:4.66},
   espresso:{n:"Эспрессо",k:2,p:0.12,f:0.18,c:0},
   egg:{n:"Яйцо куриное",k:148,p:12.58,f:9.94,c:0.76},
-  chicken:{n:"Куриная грудка",k:164,p:30.76,f:3.54,c:0},
+  chicken:{n:"Куриное филе",k:164,p:30.76,f:3.54,c:0},
   turkey:{n:"Грудка индейки",k:135,p:30.06,f:0.74,c:0},
+
   cream_cheese:{n:"Творожный сыр",k:352,p:7.52,f:34.9,c:2.69},
   gouda:{n:"Сыр гауда / российский",k:356,p:24.94,f:27.44,c:2.22},
   tomato:{n:"Помидор",k:18,p:0.88,f:0.2,c:3.92},
@@ -290,18 +392,36 @@ const RECIPES=[
   {n:"Капучино",t:["Завтрак","Обед","Ужин"],items:[{f:"espresso",g:30,u:"1 шот"},{f:"milk32",g:170,u:"170 мл"}]},
   {n:"Протеиновый коктейль",t:["Завтрак","Обед","Ужин"],fixed:{k:300,p:34,f:11,c:17}},
   {n:"Хлебцы рисовые Dr. Körner «Паприка Чили»",t:["Завтрак","Обед","Ужин"],fixed:{k:31,p:0.4,f:1.2,c:4.6},unit:"шт.",scales:[1,2,3,4,5],note:"1 хлебец = 8 г · КБЖУ на 1 хлебец с упаковки"},
-  {n:"Овсяноблин",t:["Завтрак"],items:[{f:"oats",g:55},{f:"milk",g:80,u:"80 мл"},{f:"egg",g:100,u:"2 шт."},{f:["chicken","turkey"],g:45},{f:"cream_cheese",g:7},{f:"gouda",g:15},{f:"tomato",g:50},{f:"cucumber",g:40},{f:"pickle",g:20},{f:"lettuce",g:20},{f:"jalapeno",g:10},{f:"teriyaki",g:15}]},
+  {n:"Овсяноблин",t:["Завтрак"],items:[{f:"oats",g:55},{f:"milk",g:80,u:"80 мл"},{f:"egg",g:2,unit:"шт.",gPerUnit:50},{f:["turkey","chicken"],g:45},{f:"cream_cheese",g:7},{f:"gouda",g:15},{f:"tomato",g:50},{f:"cucumber",g:40},{f:"pickle",g:20},{f:"lettuce",g:20},{f:"jalapeno",g:10},{f:"teriyaki",g:15}]},
   {n:"Овсянка с ягодами",t:["Завтрак"],items:[{f:"oats",g:85,u:"85 г сухих"},{f:"whey",g:15},{f:"banana",g:120},{f:"nectarine",g:70},{f:"nuts",g:20}]},
-  {n:"Несладкая овсянка с индейкой, яйцами и сыром",t:["Завтрак"],items:[{f:"oats",g:80},{f:"tomato",g:100},{f:"cream_cheese",g:20},{f:"gouda",g:20},{f:"egg",g:2,unit:"шт.",gPerUnit:50},{f:"turkey",g:100,u:"филе Индилайт"}]},
+  {n:"Несладкая овсянка с индейкой, яйцами и сыром",t:["Завтрак"],items:[{f:"oats",g:80},{f:"tomato",g:100},{f:"cream_cheese",g:20},{f:"gouda",g:20},{f:"egg",g:2,unit:"шт.",gPerUnit:50},{f:"turkey",g:100}]},
   {n:"Курица или индейка с крупой",t:["Обед"],items:[{f:["chicken","turkey"],g:250,u:"250 г готовой, без масла"},{f:["rice","buckwheat","bulgur"],g:80,u:"80 г сухой"},{f:"veg",g:250}]},
   {n:"Творог с греческим йогуртом и ягодами",t:["Ужин"],items:[{f:"tvorog",g:200},{f:"greek",g:80},{f:["banana","nectarine"],g:120},{f:"whey",g:15},{f:"nuts",g:25}]},
 ];
 // Свои блюда и продукты хранятся в настройках: settings().myRecipes (список), settings().myFoods (продукты на 100 г)
 const allRecipes=()=>[...RECIPES,...(settings().myRecipes||[])];
 const foodById=id=>FOOD[id]||settings().myFoods?.[id]||{n:"Продукт удалён",k:0,p:0,f:0,c:0};
+const canonicalFood=id=>id==="turkeySlice"?"turkey":id;
+const pieceDefault=id=>id==="banana"?120:canonicalFood(id)==="turkey"?45:0;
+const pieceWeight=id=>pieceDefault(id)?(settings().pieceWeights?.[canonicalFood(id)]||(canonicalFood(id)==="turkey"&&settings().pieceWeights?.turkeySlice)||pieceDefault(id)):0;
+function ingredient(it,id,scale=1){
+  const each=pieceWeight(id),pieces=it.unit==="шт.";
+  const unit=each||pieces?"шт.":it.unit||"";
+  const gPerUnit=each||(pieces?it.gPerUnit||50:1);
+  // Older recipes store grams. A fruit alternative can still be measured in grams.
+  const qty=num(it.g)*scale/(each&&!pieces?pieceDefault(id):1);
+  const g=qty*gPerUnit;
+  return {qty,g,gPerUnit,unit,u:unit?fmtN(qty)+" "+unit:scale===1?it.u:""};
+}
+function pieceDraft(it){
+  it={...it,f:canonicalFood(it.f)};
+  if(!pieceDefault(it.f)||it.unit==="шт.")return {...it};
+  const {qty,unit,gPerUnit}=ingredient(it,it.f);
+  return {...it,g:Math.round(qty*10000)/10000,unit,gPerUnit}
+}
 function recipeCalc(ri){ const r=allRecipes()[ri], sc=UI.rscale?.[ri]||1, xs=r.unit?` — ${fmtN(sc)} ${r.unit}`:sc!==1?" ×"+fmtN(sc):"";
-  if(r.fixed) return {r,sc,lines:[],t:{k:r.fixed.k*sc,p:r.fixed.p*sc,f:r.fixed.f*sc,c:r.fixed.c*sc},label:r.n+xs}; const sel=UI.rsel[ri]||{}; const lines=r.items.map((it,ii)=>{const id=Array.isArray(it.f)?it.f[sel[ii]||0]:it.f; const fd=foodById(id); const qty=num(it.g)*sc, g=qty*(it.unit==="шт."?(it.gPerUnit||50):1), m=g/100;
-  return {ii,id,fd,g,qty,u:sc===1?(it.unit?fmtN(qty)+" "+it.unit:it.u):"",unit:it.unit||"",gPerUnit:it.gPerUnit||1,alts:Array.isArray(it.f)?it.f:null,k:fd.k*m,p:fd.p*m,f:fd.f*m,c:fd.c*m}});
+  if(r.fixed) return {r,sc,lines:[],t:{k:r.fixed.k*sc,p:r.fixed.p*sc,f:r.fixed.f*sc,c:r.fixed.c*sc},label:r.n+xs}; const sel=UI.rsel[ri]||{}; const lines=r.items.map((it,ii)=>{const id=canonicalFood(Array.isArray(it.f)?it.f[sel[ii]||0]:it.f); const fd=foodById(id); const {qty,g,gPerUnit,unit,u}=ingredient(it,id,sc),m=g/100;
+  return {ii,id,fd,g,qty,u,unit,gPerUnit,alts:Array.isArray(it.f)?it.f:null,k:fd.k*m,p:fd.p*m,f:fd.f*m,c:fd.c*m}});
   const t=lines.reduce((a,l)=>({k:a.k+l.k,p:a.p+l.p,f:a.f+l.f,c:a.c+l.c}),{k:0,p:0,f:0,c:0});
   return {r,sc,lines,t,label:r.n+(lines.some(l=>l.alts)?" ("+lines.filter(l=>l.alts).map(l=>foodById(l.id).n.split(" (")[0].toLowerCase()).join(", ")+")":"")+xs} }
 const ARTICLES=[
@@ -430,8 +550,8 @@ function ensureRecurring(k){ const rs=settings().recurring||[]; if(!rs.length||k
 function streak(hid){ let k=todayKey(), n=0; if(!peekDay(k)?.habits?.[hid]) k=ymd(addDays(parseYmd(k),-1)); while(peekDay(k)?.habits?.[hid]){ n++; k=ymd(addDays(parseYmd(k),-1)) } return n }
 function lastBodyDate(){ const ks=Object.keys(S.body).filter(k=>num(S.body[k].weight)||num(S.body[k].waist)).sort(); return ks[ks.length-1]||null }
 // Частая еда за 30 дней: по названию, с последними значениями КБЖУ
-function favFoods(k){ const m={}; for(let i=1;i<=30;i++){ const dk=ymd(addDays(parseYmd(k),-i)); for(const f of peekDay(dk)?.food||[]){ const o=m[f.n]||(m[f.n]={n:f.n,cnt:0,last:"",f}); o.cnt++; if(dk>o.last){ o.last=dk; o.f=f } } }
-  return Object.values(m).filter(o=>o.cnt>=2).sort((a,b)=>b.cnt-a.cnt).slice(0,6).map(o=>({n:o.n,k:o.f.k,p:o.f.p,f:o.f.f,c:o.f.c})) }
+function favFoods(k){ const m=Object.create(null); for(let i=1;i<=30;i++){ const dk=ymd(addDays(parseYmd(k),-i)); for(const f of peekDay(dk)?.food||[]){ const o=m[f.n]||(m[f.n]={n:f.n,cnt:0,last:"",f}); o.cnt++; if(dk>o.last){ o.last=dk; o.f=f } } }
+  return Object.values(m).filter(o=>o.cnt>=2).sort((a,b)=>b.cnt-a.cnt).slice(0,6).map(o=>({n:o.n,parts:o.f.parts||[],k:o.f.k,p:o.f.p,f:o.f.f,c:o.f.c})) }
 // Застой: в последних трёх тренировках упражнения нет роста ни в весе, ни в повторах на этом весе
 function stalled(exId){ if(EX[exId]?.assist) return false; const ses=finished().map(w=>w.ex.find(e=>e.exId===exId)).filter(e=>e&&doneSets(e).length).slice(-3); if(ses.length<3) return false;
   const m=e=>{ const ds=doneSets(e), top=Math.max(0,...ds.map(x=>num(x.w))); return top*1000+Math.max(0,...ds.filter(x=>num(x.w)===top).map(x=>num(x.r))) };
@@ -844,7 +964,7 @@ function vExercise(id,w,e,i){
   const prev=prevFor(e.exId,id); const cur=topOf(e.exId,doneSets(e)), pt=prev?topOf(e.exId,prev.sets):null;
   const diff=cur&&pt&&cur.u===pt.u&&!(doneSets(e).length<2&&cur.v<pt.v)?cur.v-pt.v:null, du=cur?.u; const bw=EX[e.exId]?.bw; const wc=workCur(e.exId), wu=workUnit(e.exId); const better=diff!=null&&(EX[e.exId]?.assist?diff<0:diff>0);
   const B=bests(id)[e.exId], pr=e.sets.some(x=>isPR(e.exId,x,B));
-  return `<section class="card"><div class="ex-head"><span class="ex-n">${i}</span><div class="grow stack" style="gap:3px">
+  return `<section class="card"><div class="ex-head"><div class="visual-ex-index">${exThumb(e.exId,"v-large")}<span class="ex-n">${i}</span></div><div class="grow stack" style="gap:3px">
     <button class="btn-ghost" style="padding:0;justify-content:flex-start;text-align:left;color:var(--ink)" data-a="sheet" data-v="info" data-ex="${e.exId}"><h3>${esc(exName(e.exId))}</h3></button>
     <div class="row small muted"><span>${e.sets.length} × ${esc(e.target||"—")}</span><span>${(()=>{const p=partner(w,e); if(p&&w.ex.indexOf(e)<w.ex.indexOf(p)) return "· без отдыха, сразу ко второму"; const r=p?Math.max(e.rest||120,p.rest||120):e.rest; return "· отдых "+(p?"после пары ":"")+(r>=60?Math.round(r/60*10)/10+" мин":r+" с")})()}</span>${e.note?`<span>· ${esc(e.note)}</span>`:""}${diff!=null?`<span class="chip ${better?"up":diff?"down":""}">${diff>0?"+":""}${fmtN(diff)}${unitTxt(du)} к прошлому</span>`:""}${!prev&&wc!=null?`<span class="chip">${wu==="повт."?"лучший подход":"рабочий"} ${fmtN(wc)}${unitTxt(wu)}</span>`:""}${EX[e.exId]?.assist?`<span class="chip">противовес</span>`:""}${bw?`<span class="chip">свой вес</span>`:""}${!w.finishedAt&&!w.deload&&stalled(e.exId)?`<span class="chip down">Застой: 3 тренировки без роста</span>`:""}${e.hint&&!w.finishedAt?`<span class="chip up">Пора прибавить: +${fmtN(e.hint)} кг</span>`:""}${pr?`<span class="chip up">Рекорд!</span>`:""}</div></div></div>
     <div class="sets"><span class="h">№</span><span class="h" style="text-align:center">${bw?"доп. кг":"Вес, кг"}</span><span class="h" style="text-align:center">Повт.</span><span class="h" style="text-align:center">Прошлый раз</span><span></span>
@@ -945,15 +1065,133 @@ function vMore(){
    ${it("ref","Справочник","Упражнения с подсказками по технике и база знаний")}
    ${it("settings","Настройки","Привычки и повторы, оформление, Telegram, данные")}</div>`;
 }
+
+// Current stock = supplies minus actual debits in the diary. Removing a meal
+// removes its debit, even after a restart. No second write to settings per meal.
+function stockList(){
+  const list=settings().pantry||[];
+  // A legacy balance includes all earlier debits. Convert both sides of the ledger.
+  for(const p of list){
+    if(p.id==="turkeySlice"){p.id="turkey";p.pieces=true;p.name=FOOD.turkey.n}
+    if(pieceDefault(p.id)&&!p.pieces){
+      p.base/=pieceDefault(p.id);p.min=(p.min||0)/pieceDefault(p.id);p.pieces=true;
+    }
+  }
+  // Fold both old rows into one stock item and retain the keys of past deductions.
+  const main=list.find(p=>p.id==="turkey");
+  if(main)for(let i=list.length-1;i>=0;i--){
+    const other=list[i];if(other.id!=="turkey"||other===main)continue;
+    main.base+=other.base;main.min=Math.max(main.min||0,other.min||0);
+    main.priorKeys=[...(main.priorKeys||[]),other.key,...(other.priorKeys||[])];
+    list.splice(i,1)
+  }
+
+
+  return list;
+}
+const partCount=b=>!b.pieces&&b.id!=="turkeySlice"&&pieceDefault(b.id)?b.q/pieceDefault(b.id):b.q;
+const stockUnit=id=>id==="egg"||pieceDefault(id)?"шт.":id==="milk"||id==="milk32"?"мл":id.startsWith("fixed:")?(stockFood(id)?.unit||"порц."):"г";
+const fixedKey=r=>"fixed:"+(r.id||r.n);
+function stockFoods(){
+  const m=new Map(Object.entries({...FOOD,...settings().myFoods}));
+  for(const r of allRecipes()) if(r.fixed)m.set(fixedKey(r),{n:r.n,...r.fixed,unit:r.unit});
+  return m;
+}
+function stockFood(id){return stockFoods().get(id)}
+const stockName=p=>stockFood(p.id)?.n||p.name;
+const stockText=(p,n)=>fmtN(n)+" "+stockUnit(p.id);
+const stockQty=(id,g)=>r1(g/(pieceWeight(id)||(id==="egg"?50:1)));
+function mealParts(R){
+  if(R.r?.fixed)return [{id:fixedKey(R.r),q:R.sc}];
+  return R.lines.filter(l=>l.g>0).map(l=>({id:l.id,q:stockQty(l.id,l.g),pieces:!!pieceDefault(l.id)}))
+}
+function remaining(){
+  const map=new Map(stockList().map(p=>[p.key,p.base]));
+  const keys=new Map();for(const p of stockList())for(const k of p.priorKeys||[])keys.set(k,p.key);
+  if(map.size)for(const w of Object.values(S.weeks)) for(const d of Object.values(w.days||{}))
+    for(const f of d.food||[]) for(const b of f.used||[]){const key=keys.get(b.key)||b.key;if(map.has(key))map.set(key,map.get(key)-partCount(b))}
+  for(const [key,n] of map)map.set(key,r1(n));
+  return map
+}
+function stocks(){
+  const map=remaining();
+  return stockList().map(p=>({...p,left:Math.max(0,map.get(p.key))}))
+}
+function putMeals(k,meals){
+  const list=stocks(),d=day(k);d.food=d.food||[];
+  let short=false;
+  for(const meal of meals){
+    const food={...meal,id:uid(),used:[]};
+
+
+
+    for(const part of food.parts||[]){
+      const p=list.find(p=>p.id===canonicalFood(part.id));if(!p||!(part.q>0))continue;
+      const requested=r1(partCount(part)),q=Math.min(requested,p.left);if(q<requested)short=true;
+      if(q>0)food.used.push({key:p.key,q,pieces:!!pieceDefault(p.id),id:p.id,name:stockName(p)});
+      p.left=r1(p.left-q)
+    }
+    d.food.push(food)
+  }
+  saveDay(k);UI.sheet=null;
+  toast(short?"Еда записана. Запасов не хватило, списан только остаток.":meals.length===1?"Добавлено · "+meals[0].n:"Добавлено за день · "+meals.length)
+}
+function usedText(f){
+  const s=(f.used||[]).map(b=>(canonicalFood(b.id)==="turkey"?FOOD.turkey.n:b.id==="chicken"?FOOD.chicken.n:b.name)+" −"+fmtN(partCount(b))+" "+stockUnit(b.id)).join(" · ");
+  return s?`<small class="spent">${esc(s)}</small>`:""
+}
+function stockPage(){
+  const list=stocks(),low=list.filter(p=>p.left<=p.min),ok=list.filter(p=>p.left>p.min);
+  const group=(title,rows)=>rows.length?`<section class="card"><div class="row between"><h2>${title}</h2><span class="muted small">${rows.length}</span></div>
+    ${rows.map(p=>`<div class="srow">${foodThumb(stockName(p),p.id)}<button class="sname" data-a="stockOpen" data-key="${esc(p.key)}"><b>${esc(stockName(p))}</b><span class="small muted">Мин. ${esc(stockText(p,p.min))}</span></button>
+    <button class="sleft num ${p.left<=p.min?"scarce":""}" data-a="stockOpen" data-key="${esc(p.key)}">${esc(stockText(p,p.left))}</button>
+    <button class="icon-btn" data-a="stockMore" data-key="${esc(p.key)}" aria-label="Пополнить · ${esc(stockName(p))}">＋</button></div>`).join("")}</section>`:"";
+  return `<div class="row between"><button data-a="stockOpen" class="btn-primary">＋ Продукт</button>${list.length?`<button data-a="stockEat">Записать еду</button>`:""}</div>
+  ${group("Купить",low)}${group("В наличии",ok)}
+  ${list.length?"":`<section class="card"><h2>Что есть дома?</h2><span class="small muted">Выбери продукт и укажи остаток. Начать можно с ингредиентов завтрака.</span><div class="row">${["egg","banana","turkey","oats","tvorog","greek","milk32"].map(id=>`<button class="chip" data-a="stockOpen" data-id="${id}">＋ ${esc(stockFood(id).n)}</button>`).join("")}</div></section>`}
+  <p class="small muted" style="margin:0">Рецепты списывают ингредиенты по составу порции. При удалении записи расход возвращается. Знак «＋» пополняет запас без записи в дневник.</p>`
+}
+function stockSheet(sh){
+  const p=stocks().find(p=>p.key===sh.key),more=sh.type==="stockMore";
+  if(sh.type==="stockEat"){
+    return `<h2>Записать еду · ${fmtD(UI.day)}</h2>${stockPicker(false)}<button class="btn-primary" data-a="stockRecord">Записать в дневник</button>`
+  }
+  const opts=[...stockFoods()].filter(([id])=>!stockList().some(x=>x.id===id)).sort((a,b)=>a[1].n.localeCompare(b[1].n,"ru"));
+  const id=p?.id||sh.id||opts[0]?.[0];
+  if(!id||id==="new")return `<h2>Свой продукт</h2><label class="field">Название<input id="stCustom" placeholder="Например, кефир 1%"></label>
+  <div class="grid2"><label class="field">Дома, г<input type="number" inputmode="decimal" id="stQty"></label><label class="field">Минимум, г<input type="number" inputmode="decimal" id="stMin" value="0"></label></div>
+  <b>КБЖУ на 100 г</b><div class="grid2">${["ккал","Белки, г","Жиры, г","Углеводы, г"].map((n,i)=>`<label class="field">${n}<input type="number" min="0" inputmode="decimal" id="stN${i}"></label>`).join("")}</div>
+  <button class="btn-primary" data-a="stockSave">Сохранить</button>`;
+  return `<h2>${p?esc(stockName(p)):"Добавить продукт"}</h2>
+  ${p?`<div class="small muted">Сейчас дома · ${esc(stockText(p,p.left))}</div>`:`<label class="field">Продукт из рецептов<select id="stId" data-c="stockSelect"><option value="new">＋ Свой продукт</option>${opts.map(([i,f])=>`<option value="${esc(i)}" ${i===id?"selected":""}>${esc(f.n)}</option>`).join("")}</select></label>`}
+  <label class="field">${more?"Сколько купил":"Сейчас дома"}, ${esc(stockUnit(id))}<input type="number" inputmode="decimal" step="0.1" min="0" id="stQty" placeholder="0" value="${more?"":p?.left??""}"></label>
+  ${pieceDefault(id)&&!more?`<label class="field">${id==="banana"?"Вес одного банана без кожуры":"Вес одного ломтика"}, г<input type="number" step="0.1" min="0.1" max="3000" id="stWeight" inputmode="decimal" value="${pieceWeight(id)}"></label><span class="small muted">Вес влияет на КБЖУ новых записей. Уже записанные блюда не изменятся.</span>`:""}
+  ${more?"":`<label class="field">Добавлять в «Купить», когда осталось, ${esc(stockUnit(id))}<input type="number" inputmode="decimal" min="0" step="0.1" id="stMin" value="${p?.min??0}"></label>
+  <span class="small muted">При нулевом минимуме продукт попадёт в «Купить», когда закончится.</span>`}
+  <button data-a="stockSave" class="btn-primary">${more?"Пополнить":"Сохранить"}</button>
+  ${p&&!more?`<button class="btn-ghost" data-a="stockStop">Перестать отслеживать</button>`:""}`
+}
+function stockPicker(optional){
+  const list=stockList().filter(p=>stockFood(p.id));if(!list.length)return "";
+  return `<label class="field">${optional?"Списать из запасов":"Продукт"}<select id="mealProduct" data-c="stockPick">${optional?'<option value="">Не списывать</option>':""}${list.map(p=>`<option value="${esc(p.key)}">${esc(stockName(p))} · ${esc(stockUnit(p.id))}</option>`).join("")}</select></label>
+  <label class="field" id="mealCountLabel" style="${optional?"display:none":""}">Количество в выбранных единицах<input type="number" inputmode="decimal" id="mealCount" min="0" step="0.1" placeholder="0"></label>`
+}
+function readPart(){
+  const p=stockList().find(p=>p.key===$("#mealProduct")?.value);
+  if(!p)return [];
+  const q=r1(num($("#mealCount").value));
+  if(q<=0||q>1000000){toast("Укажи количество продукта");return null}
+  return [{id:p.id,q,pieces:!!pieceDefault(p.id)}]
+}
 function vFoodTab(){ const t=UI.foodTab||"diary";
-  return `<header><div class="eyebrow">Питание</div><h1>${{diary:"Дневник",norm:"Норма КБЖУ",recipes:"Рецепты"}[t]}</h1></header>`+segBar([["diary","Дневник"],["norm","Норма"],["recipes","Рецепты"]],t,"foodTab","Раздел питания")
-    +(t==="norm"?stripHead(vFood()):t==="recipes"?stripHead(vRecipes()):vDiary()) }
+  return `<header><div class="eyebrow">Питание</div><h1>${{diary:"Дневник",norm:"Норма КБЖУ",recipes:"Рецепты",stock:"Запасы"}[t]}</h1></header>`+segBar([["diary","Дневник"],["norm","Норма"],["recipes","Рецепты"],["stock","Запасы"]],t,"foodTab","Раздел питания")
+    +(t==="stock"?stockPage():t==="norm"?stripHead(vFood()):t==="recipes"?stripHead(vRecipes()):vDiary()) }
 function vDiary(){ const k=UI.day, d=peekDay(k)||{food:[]}, food=d.food||[], isToday=k===todayKey(), yd=peekDay(ymd(addDays(parseYmd(k),-1)))?.food||[];
   return `<div class="row between"><b>${isToday?"Сегодня":WD[wdIdx(k)]}, ${fmtD(k)}</b><div class="row"><button class="icon-btn" data-a="dayShift" data-v="-1" aria-label="Предыдущий день">‹</button>${isToday?"":`<button class="btn-sm" data-a="dayToday">Сегодня</button>`}<button class="icon-btn" data-a="dayShift" data-v="1" aria-label="Следующий день">›</button></div></div>
   <section class="card">${foodSummary(k,d)}</section>
   <section class="card"><div class="row between"><h2>Съедено</h2><span class="small muted">${food.length} ${plural(food.length,"запись","записи","записей")}</span></div>
-    ${food.length?`<div>${food.map(f=>`<div class="check"><span class="txt">${esc(f.n)}</span><span class="small muted num">${Math.round(num(f.k))} ккал · ${Math.round(num(f.p))}/${Math.round(num(f.f))}/${Math.round(num(f.c))}</span><button class="x" data-a="delFood" data-day="${k}" data-id="${f.id}" aria-label="Удалить">×</button></div>`).join("")}</div>`:'<div class="empty">Пока пусто. Нажми «Добавить еду».</div>'}
-    <div class="row"><button class="grow btn-primary" data-a="foodAdd">Добавить еду</button><button data-a="recipeAdd" data-v="0">+ Капучино</button></div>
+    ${food.length?`<div>${food.map(f=>`<div class="check visual-meal">${foodThumb(f.n)}<span class="txt">${esc(f.n)}${usedText(f)}</span><span class="small muted num">${Math.round(num(f.k))} ккал · ${Math.round(num(f.p))}/${Math.round(num(f.f))}/${Math.round(num(f.c))}</span><button class="x" data-a="delFood" data-day="${k}" data-id="${f.id}" aria-label="Удалить">×</button></div>`).join("")}</div>`:'<div class="empty">Пока пусто. Нажми «Добавить еду».</div>'}
+    <div class="row"><button class="grow btn-primary" data-a="foodAdd">Добавить еду</button><button data-a="recipeAdd" data-v="0">+ Капучино</button>${stockList().length?`<button data-a="stockEat">Из запасов</button>`:""}</div>
     ${yd.length?`<button class="btn-ghost btn-sm" style="align-self:flex-start;padding-left:0" data-a="foodRepeat" data-day="${k}">Повторить еду вчерашнего дня (${yd.length})</button>`:""}</section>` }
 function vFood(){
   const p=settings().profile, r=mifflin(p), t=settings().target;
@@ -994,17 +1232,17 @@ function vRecipes(){
   <div class="row"><button class="chip" aria-pressed="${!UI.recipeTag}" data-a="rtag" data-v="">Все</button><button class="chip" aria-pressed="${UI.recipeTag==="__my"}" data-a="rtag" data-v="__my">Мои</button>${tags.map(t=>`<button class="chip" aria-pressed="${UI.recipeTag===t}" data-a="rtag" data-v="${t}">${t}</button>`).join("")}</div>
   ${RS.map((r,ri)=>[r,ri]).filter(([r])=>!UI.recipeTag||(UI.recipeTag==="__my"?r.my:r.t.includes(UI.recipeTag))).map(([r,ri])=>{const R=recipeCalc(ri),t=R.t; return `<section class="card">
    <div class="row between"><span class="eyebrow" style="color:var(--hl)">${r.t.length>=3?"Любой приём пищи":r.t.join(" · ")}</span>${r.my?'<span class="chip">моё</span>':""}</div>
-   <div class="row between"><h3>${r.n}</h3><span class="num" style="font-size:20px">${Math.round(t.k)} ккал</span></div>
+   <div class="visual-recipe">${foodThumb(r.n,null,"v-cover")}<div class="grow stack" style="gap:5px"><h3>${esc(r.n)}</h3><span class="num" style="font-size:20px">${Math.round(t.k)} ккал</span></div></div>
    <div class="row small"><span class="chip">Б ${Math.round(t.p)} г</span><span class="chip">Ж ${Math.round(t.f)} г</span><span class="chip">У ${Math.round(t.c)} г</span></div>
    ${R.lines.filter(l=>l.alts).map(l=>`<div class="row">${l.alts.map((id,ai)=>`<button class="chip" aria-pressed="${l.id===id}" data-a="rsel" data-r="${ri}" data-i="${l.ii}" data-v="${ai}">${esc(foodById(id).n)}</button>`).join("")}</div>`).join("")}
    <div class="row small"><span class="muted">${r.unit?"Сколько":"Порция"}</span>${(r.scales||[0.5,1,1.5,2]).map(v=>`<button class="chip" aria-pressed="${R.sc===v}" data-a="rscale" data-r="${ri}" data-v="${v}">${r.unit?fmtN(v)+" "+r.unit:"×"+fmtN(v)}</button>`).join("")}</div>
    ${r.fixed?`<p class="small muted" style="margin:0">${esc(r.note||"КБЖУ на порцию по твоим данным")}</p>`:""}
-   <div>${R.lines.map(l=>`<div class="check small"><span class="txt">${esc(l.fd.n)}</span><span class="muted num">${esc(l.u||fmtN(Math.round(l.g))+" г")}</span><span class="num" style="min-width:64px;text-align:right">${Math.round(l.k)} ккал</span></div>`).join("")}</div>
+   <div>${R.lines.map(l=>`<div class="check small">${foodThumb(l.fd.n,l.id,"v-mini")}<span class="txt">${esc(l.fd.n)}</span><span class="muted num">${esc(l.u||fmtN(Math.round(l.g))+" г")}</span><span class="num" style="min-width:64px;text-align:right">${Math.round(l.k)} ккал</span></div>`).join("")}</div>
    <div class="row"><button class="btn-sm" data-a="recipeAdd" data-v="${ri}">Добавить в ${k===todayKey()?"сегодня":fmtD(k)}</button>${r.fixed?"":`<button class="btn-sm" data-a="recipeTweak" data-v="${ri}">Изменить состав</button>`}${r.my?`<span class="grow"></span><button class="btn-sm" data-a="recipeEdit" data-id="${r.id}">Изменить</button><button class="btn-sm btn-danger" data-a="recipeDelAsk" data-id="${r.id}">Удалить</button>`:""}</div></section>`}).join("")||'<div class="empty">Своих блюд пока нет. Нажми «+ Новое блюдо или продукт».</div>'}
   <p class="small muted" style="margin:0">КБЖУ посчитано по базе FatSecret на 100 г продукта и граммовке рецепта.</p>`;
 }
 function vKB(){ return `<header><div class="eyebrow">База знаний</div><h1>Коротко о главном</h1></header>${ARTICLES.map(a=>`<details class="art"><summary>${a.n}</summary><ul>${a.b.map(x=>`<li>${x}</li>`).join("")}</ul></details>`).join("")}` }
-function vLibrary(){ return `<header><div class="eyebrow">Справочник</div><h1>Упражнения</h1></header>${GROUPS.map(g=>`<section class="card"><h2>${g}</h2>${Object.entries(EX).filter(([,e])=>e.g===g&&!e.archived).map(([id,e])=>`<button class="pick" data-a="sheet" data-v="info" data-ex="${id}"><span>${e.n}${e.bw?' <span class="chip">свой вес</span>':""}</span><span class="muted">›</span></button>`).join("")}</section>`).join("")}` }
+function vLibrary(){ return `<header><div class="eyebrow">Справочник</div><h1>Упражнения</h1></header>${GROUPS.map(g=>`<section class="card"><h2>${g}</h2>${Object.entries(EX).filter(([,e])=>e.g===g&&!e.archived).map(([id,e])=>`<button class="pick" data-a="sheet" data-v="info" data-ex="${id}"><span class="visual-title">${exThumb(id)}<span>${e.n}${e.bw?' <span class="chip">свой вес</span>':""}</span></span><span class="muted">›</span></button>`).join("")}</section>`).join("")}` }
 // Данные отчёта: по тренировке из истории или пример, если тренировок ещё нет
 function reportData(w,id){ const B=bests(id); const rows=[];
   for(const e of w.ex){ const ds=doneSets(e); if(!ds.length) continue; const prs=ds.filter(x=>isPR(e.exId,x,B[e.exId])).length; const prev=prevFor(e.exId,id); const c=topOf(e.exId,ds), pv=prev?topOf(e.exId,prev.sets):null;
@@ -1187,18 +1425,18 @@ function countUp(root){ const els=[...root.querySelectorAll("[data-count]")]; co
 async function redrawReport(){ const sh=UI.sheet; if(!sh||sh.type!=="report"||!sh.R) return; if(sh.url) URL.revokeObjectURL(sh.url); sh.url=null; renderSheet();
   const blob=sh.kind==="overlay"?await overlayImage(sh.R,{style:sh.ostyle||"panel"}):await reportImage(sh.R); if(UI.sheet!==sh) return; UI.reportBlob=blob; sh.url=URL.createObjectURL(blob); renderSheet() }
 // Разовая правка состава: только для этого добавления, рецепт не меняется
-function tweakCalc(T){ const R=recipeCalc(T.ri); const lines=R.lines.map((l,j)=>{ const qty=T.off[j]?0:num(T.g[j]), g=qty*l.gPerUnit, m=g/100; return {...l,g,qty,k:l.fd.k*m,p:l.fd.p*m,f:l.fd.f*m,c:l.fd.c*m,changed:!T.off[j]&&Math.round(qty)!==Math.round(l.qty)} });
+function tweakCalc(T){ const R=recipeCalc(T.ri); const lines=R.lines.map((l,j)=>{ const qty=T.off[j]?0:num(T.g[j]), g=qty*l.gPerUnit, m=g/100; return {...l,g,qty,k:l.fd.k*m,p:l.fd.p*m,f:l.fd.f*m,c:l.fd.c*m,changed:!T.off[j]&&Math.abs(qty-l.qty)>0.00001} });
   const t=lines.reduce((a,l)=>({k:a.k+l.k,p:a.p+l.p,f:a.f+l.f,c:a.c+l.c}),{k:0,p:0,f:0,c:0}); const off=R.lines.filter((l,j)=>T.off[j]).map(l=>l.fd.n.split(" (")[0].toLowerCase());
-  const notes=[off.length?"без "+off.join(", "):"",lines.some(l=>l.changed)?"свои граммы":""].filter(Boolean);
+  const notes=[off.length?"без "+off.join(", "):"",lines.some(l=>l.changed)?"своя порция":""].filter(Boolean);
   return {R,lines,t,label:R.label+(notes.length?" — "+notes.join("; "):"")} }
 function tweakTotalTxt(T){ const t=tweakCalc(T).t; return `Итого: <b class="num">${Math.round(t.k)} ккал</b> · Б ${fmtN(r1(t.p))} · Ж ${fmtN(r1(t.f))} · У ${fmtN(r1(t.c))} г` }
-function draftTotal(D){ if(D.mode==="fixed") return {k:num(D.fx.k),p:num(D.fx.p),f:num(D.fx.f),c:num(D.fx.c)}; return D.items.reduce((a,it)=>{ const fd=foodById(it.f), m=num(it.g)*(it.unit==="шт."?(it.gPerUnit||50):1)/100; return {k:a.k+fd.k*m,p:a.p+fd.p*m,f:a.f+fd.f*m,c:a.c+fd.c*m} },{k:0,p:0,f:0,c:0}) }
+function draftTotal(D){ if(D.mode==="fixed") return {k:num(D.fx.k),p:num(D.fx.p),f:num(D.fx.f),c:num(D.fx.c)}; return D.items.reduce((a,it)=>{ const fd=foodById(it.f), m=ingredient(it,it.f).g/100; return {k:a.k+fd.k*m,p:a.p+fd.p*m,f:a.f+fd.f*m,c:a.c+fd.c*m} },{k:0,p:0,f:0,c:0}) }
 function draftTotalTxt(D){ const t=draftTotal(D); return `Итого${D.mode==="fixed"?" на порцию":""}: <b class="num">${Math.round(t.k)} ккал</b> · Б ${fmtN(r1(t.p))} · Ж ${fmtN(r1(t.f))} · У ${fmtN(r1(t.c))} г` }
 function renderSheet(){
   const sh=UI.sheet; const el=$("#sheet"); if(!sh){ el.innerHTML=""; return }
   let body="";
   const wid=UI.openWorkout||activeWorkout();
-  if(sh.type==="info"){ const e=EX[sh.ex]; body=`<div class="eyebrow">${e.g}</div><h2>${e.n}</h2><p style="margin:0">${e.tip}</p>
+  if(sh.type==="info"){ const e=EX[sh.ex]; body=`<div class="eyebrow">${e.g}</div><div class="visual-recipe">${exThumb(sh.ex,"v-cover")}<h2>${e.n}</h2></div><p style="margin:0">${e.tip}</p>
     <a class="btn" href="https://www.youtube.com/results?search_query=${encodeURIComponent("техника "+e.n)}" target="_blank" rel="noopener">Смотреть технику на YouTube ↗</a>
     ${(()=>{const h=S.meta.working?.items?.[sh.ex]?.h||[], note=S.meta.working?.items?.[sh.ex]?.note, u=S.meta.working?.items?.[sh.ex]?.u||(EX[sh.ex].bw?"повт.":"кг"); return `<div class="eyebrow">${u==="кг"?"Рабочий вес":"Лучший подход, повторы"}${EX[sh.ex].assist?" (противовес)":""}</div>
       ${h.length?`<div class="num" style="font-size:18px">${h.map(fmtN).join(" → ")}${unitTxt(u)}</div>${note?`<div class="small muted">${esc(note)}</div>`:""}${h.length>1?lineChart(h.map((v,i)=>({l:"шаг "+(i+1),v})),{unit:unitTxt(u),color:"var(--green)"}):""}`:'<div class="small muted">Ещё не записан</div>'}
@@ -1209,7 +1447,7 @@ function renderSheet(){
     const w=S.workouts[wid]; const cur=sh.type==="swap"?w?.ex.find(e=>e.id===sh.e):null; const q=(sh.q||"").toLowerCase();
     const alts=cur?(cur.alt||[]):[]; const grp=cur?EX[cur.exId]?.g:null;
     const list=Object.entries(EX).filter(([id,e])=>!e.archived&&(!cur||id!==cur.exId)&&(!q||e.n.toLowerCase().includes(q)));
-    const sec=(t,items)=>items.length?`<div class="eyebrow">${t}</div>${items.map(([id,e])=>`<button class="pick" data-a="${sh.type==="swap"?"doSwap":"doPick"}" data-ex="${id}"><span>${e.n}</span><span class="small muted">${e.g}</span></button>`).join("")}`:"";
+    const sec=(t,items)=>items.length?`<div class="eyebrow">${t}</div>${items.map(([id,e])=>`<button class="pick" data-a="${sh.type==="swap"?"doSwap":"doPick"}" data-ex="${id}"><span class="visual-title">${exThumb(id)}<span>${e.n}</span></span><span class="small muted">${e.g}</span></button>`).join("")}`:"";
     body=`<h2>${cur?"Заменить: "+esc(exName(cur.exId)):"Добавить упражнение"}</h2><input id="pick-q" placeholder="Поиск" value="${esc(sh.q||"")}" data-i="pickQ" autocomplete="off">
      ${cur?sec("Замены из программы",list.filter(([id])=>alts.includes(id)))+sec("Та же группа: "+grp,list.filter(([id,e])=>e.g===grp&&!alts.includes(id)))+sec("Остальные",list.filter(([id,e])=>e.g!==grp&&!alts.includes(id)))
        :GROUPS.map(g=>sec(g,list.filter(([,e])=>e.g===g))).join("")}`; }
@@ -1239,18 +1477,18 @@ function renderSheet(){
     :`<div class="done-hero"><div class="chest-anim">${ICON.chest}</div><h2>Сундук</h2><p class="muted" style="margin:0">${g.chests?`В запасе: ${g.chests}`:"Сундуков пока нет"}</p></div>${g.chests?'<button class="btn-primary" data-a="chestOpen">Открыть</button>':""}` }
   else if(sh.type==="addFood"){ const k=UI.day, tab=sh.tab||"fav", fav=favFoods(k); UI.favCache=fav; const yd=peekDay(ymd(addDays(parseYmd(k),-1)))?.food||[];
     body=`<h2>Добавить еду${k===todayKey()?"":" · "+fmtD(k)}</h2>${segBar([["fav","Частое"],["rec","Рецепты"],["man","Вручную"]],tab,"addTab","Способ")}
-     ${tab==="fav"?(fav.length?`<div class="row">${fav.map((f,i)=>`<button class="chip" data-a="favAdd" data-day="${k}" data-i="${i}">+ ${esc(f.n)} · ${Math.round(num(f.k))}</button>`).join("")}</div>`:'<div class="empty">Здесь появится еда, которую ты записываешь чаще всего</div>')
+     ${tab==="fav"?(fav.length?`<div class="row">${fav.map((f,i)=>`<button class="chip" data-a="favAdd" data-day="${k}" data-i="${i}">${foodThumb(f.n,null,"v-mini")} + ${esc(f.n)} · ${Math.round(num(f.k))}</button>`).join("")}</div>`:'<div class="empty">Здесь появится еда, которую ты записываешь чаще всего</div>')
         +(yd.length?`<button data-a="foodRepeat" data-day="${k}">Повторить вчерашний день (${yd.length})</button>`:""):""}
-     ${tab==="rec"?`<button class="btn-ghost btn-sm" style="align-self:flex-start;padding-left:0" data-a="recipeNew">+ Новое блюдо или продукт</button>`+allRecipes().map((r,ri)=>{const R=recipeCalc(ri); const pk=`<button class="pick" data-a="recipeAdd" data-v="${ri}"><span><b>${esc(R.label)}</b><br><span class="small muted">Б ${Math.round(R.t.p)} · Ж ${Math.round(R.t.f)} · У ${Math.round(R.t.c)} г</span></span><span class="num">+ ${Math.round(R.t.k)}</span></button>`; return r.fixed?pk:`<div class="row" style="flex-wrap:nowrap;gap:6px">${pk}<button class="btn-sm" style="flex:none;align-self:stretch" data-a="recipeTweak" data-v="${ri}" aria-label="Изменить состав: ${esc(r.n)}">Состав</button></div>`}).join("")+'<button class="btn-ghost btn-sm" style="align-self:flex-start" data-a="go" data-v="food" data-m="recipes">Порции и варианты — в «Рецептах» ›</button>':""}
-     ${tab==="man"?`<div class="grid2"><input id="fd-n" placeholder="Что съел"><input id="fd-k" type="number" inputmode="decimal" placeholder="ккал"></div><div class="grid3"><input id="fd-p" type="number" inputmode="decimal" placeholder="Б, г"><input id="fd-f" type="number" inputmode="decimal" placeholder="Ж, г"><input id="fd-c" type="number" inputmode="decimal" placeholder="У, г"></div><label class="check" style="border:0"><input id="fd-save" type="checkbox" style="width:22px;height:22px"><span class="txt small">Запомнить как блюдо — потом добавлять одним нажатием</span></label><button class="btn-primary" data-a="addFood" data-day="${k}">Записать</button>`:""}` }
+     ${tab==="rec"?`<button class="btn-ghost btn-sm" style="align-self:flex-start;padding-left:0" data-a="recipeNew">+ Новое блюдо или продукт</button>`+allRecipes().map((r,ri)=>{const R=recipeCalc(ri); const pk=`<button class="pick" data-a="recipeAdd" data-v="${ri}"><span class="visual-title">${foodThumb(r.n)}<span><b>${esc(R.label)}</b><br><span class="small muted">Б ${Math.round(R.t.p)} · Ж ${Math.round(R.t.f)} · У ${Math.round(R.t.c)} г</span></span></span><span class="num">+ ${Math.round(R.t.k)}</span></button>`; return r.fixed?pk:`<div class="row" style="flex-wrap:nowrap;gap:6px">${pk}<button class="btn-sm" style="flex:none;align-self:stretch" data-a="recipeTweak" data-v="${ri}" aria-label="Изменить состав: ${esc(r.n)}">Состав</button></div>`}).join("")+'<button class="btn-ghost btn-sm" style="align-self:flex-start" data-a="go" data-v="food" data-m="recipes">Порции и варианты — в «Рецептах» ›</button>':""}
+     ${tab==="man"?`<div class="grid2"><input id="fd-n" placeholder="Что съел"><input id="fd-k" type="number" inputmode="decimal" placeholder="ккал"></div><div class="grid3"><input id="fd-p" type="number" inputmode="decimal" placeholder="Б, г"><input id="fd-f" type="number" inputmode="decimal" placeholder="Ж, г"><input id="fd-c" type="number" inputmode="decimal" placeholder="У, г"></div>${stockPicker(true)}<label class="check" style="border:0"><input id="fd-save" type="checkbox" style="width:22px;height:22px"><span class="txt small">Запомнить как блюдо — потом добавлять одним нажатием</span></label><button class="btn-primary" data-a="addFood" data-day="${k}">Записать</button>`:""}` }
   else if(sh.type==="photo"){ const id=S.body[sh.k]?.photos?.[sh.i]; if(!id){ UI.sheet=null; el.innerHTML=""; return }
     body=`<h2>Фото · ${fmtD(sh.k)}</h2><img src="${photoSrc(id)}" alt="Фото ${fmtD(sh.k)}" style="width:100%;border-radius:14px">
      <div class="row" style="flex-wrap:nowrap;align-items:flex-end"><label class="field grow">Дата фото<input id="photo-move" type="date" value="${sh.k}" max="${todayKey()}"></label><button data-a="photoMove">Сохранить дату</button></div>
      ${sh.confirm?`<p style="margin:0">Удалить это фото? Вернуть его будет нельзя${TG.get().chat?" (если оно не попало в резервную копию в Telegram)":""}.</p><div class="row"><button class="grow" data-a="photoNo">Оставить</button><button class="grow btn-danger" data-a="photoDel">Удалить</button></div>`
        :`<button class="btn-danger" data-a="photoAsk">Удалить фото</button>`}` }
   else if(sh.type==="recipeTweak"){ const T=sh.T, X=tweakCalc(T), k=UI.day;
-    body=`<h2>${esc(X.R.r.n)}</h2><p class="small muted" style="margin:0">Убери лишнее или поменяй граммы. Это только для этого добавления — сам рецепт останется как был.</p>
-     <div class="stack">${X.lines.map((l,j)=>`<div class="row" style="flex-wrap:nowrap;${T.off[j]?"opacity:.45":""}"><input type="checkbox" ${T.off[j]?"":"checked"} data-a="twOff" data-j="${j}" style="width:22px;height:22px;flex:none" aria-label="Оставить ${esc(l.fd.n)}"><span class="grow small" style="${T.off[j]?"text-decoration:line-through":""}">${esc(l.fd.n)}</span><input type="number" inputmode="decimal" style="width:76px" value="${esc(T.g[j])}" data-i="twG" data-j="${j}" id="tw-g-${j}" ${T.off[j]?"disabled":""} aria-label="${l.unit==="шт."?"Количество, штук":"Граммы"}"><span class="small muted">${l.unit||"г"}</span><span class="num small" id="tw-k-${j}" style="min-width:58px;text-align:right">${Math.round(l.k)} ккал</span></div>`).join("")}</div>
+    body=`<h2>${esc(X.R.r.n)}</h2><p class="small muted" style="margin:0">Убери лишнее или поменяй количество. Это только для этого добавления — сам рецепт останется как был.</p>
+     <div class="stack">${X.lines.map((l,j)=>`<div class="row" style="flex-wrap:nowrap;${T.off[j]?"opacity:.45":""}"><input type="checkbox" ${T.off[j]?"":"checked"} data-a="twOff" data-j="${j}" style="width:22px;height:22px;flex:none" aria-label="Оставить ${esc(l.fd.n)}"><span class="grow small" style="${T.off[j]?"text-decoration:line-through":""}">${esc(l.fd.n)}${pieceDefault(l.id)?`<br><small class="muted">1 шт. ≈ ${fmtN(l.gPerUnit)} г</small>`:""}</span><input type="number" inputmode="decimal" step="any" min="0" style="width:76px" value="${esc(T.g[j])}" data-i="twG" data-j="${j}" id="tw-g-${j}" ${T.off[j]?"disabled":""} aria-label="${l.unit==="шт."?"Количество, штук":"Граммы"}"><span class="small muted">${l.unit||"г"}</span><span class="num small" id="tw-k-${j}" style="min-width:58px;text-align:right">${Math.round(l.k)} ккал</span></div>`).join("")}</div>
      <p style="margin:0" id="tw-total">${tweakTotalTxt(T)}</p>
      <div class="row"><button class="grow" data-a="twReset">Как в рецепте</button><button class="grow btn-primary" data-a="twAdd">Добавить в ${k===todayKey()?"сегодня":fmtD(k)}</button></div>` }
   else if(sh.type==="recipeDel"){ const r=(settings().myRecipes||[]).find(x=>x.id===sh.id); body=`<h2>Удалить «${esc(r?.n||"")}»?</h2><p class="muted" style="margin:0">Блюдо пропадёт из рецептов. Уже записанная еда в дневнике останется.</p><div class="row"><button class="grow" data-a="sheetClose">Оставить</button><button class="grow btn-danger" data-a="recipeDel" data-id="${sh.id}">Удалить</button></div>` }
@@ -1263,7 +1501,7 @@ function renderSheet(){
      ${fx?`<div class="grid2"><label class="field">Ккал на порцию${inp("fx.k","0",D.fx.k)}</label><label class="field">Белки, г${inp("fx.p","0",D.fx.p)}</label><label class="field">Жиры, г${inp("fx.f","0",D.fx.f)}</label><label class="field">Углеводы, г${inp("fx.c","0",D.fx.c)}</label></div>
         <label class="field">Что считать порцией${inp("note","Например: 1 шт. = 8 г, или 100 г",D.note,"text")}</label>
         <label class="check" style="border:0"><button class="box" role="checkbox" aria-checked="${!!D.unit}" data-a="drUnit">${CHECK}</button><span class="txt small">Считать в штуках (выбор 1–5 шт. при добавлении)</span></label>`
-      :`<div class="stack">${D.items.map((it,j)=>`<div class="row" style="flex-wrap:nowrap"><select data-c="drIngF" data-j="${j}" style="flex:1">${ids.map(id=>`<option value="${id}" ${it.f===id?"selected":""}>${esc(foodById(id).n)}</option>`).join("")}</select><input type="number" inputmode="decimal" style="width:84px" placeholder="${it.unit==="шт."?"шт.":"г"}" value="${esc(it.g)}" data-i="drIngG" data-j="${j}" id="dr-g-${j}" aria-label="${it.unit==="шт."?"Количество, штук":"Граммы"}"><span class="small muted">${it.unit||"г"}</span><button class="x" data-a="drIngDel" data-j="${j}" aria-label="Убрать">×</button></div>`).join("")}</div>
+      :`<div class="stack">${D.items.map((it,j)=>`<div class="row" style="flex-wrap:nowrap"><select data-c="drIngF" data-j="${j}" style="flex:1">${ids.map(id=>`<option value="${id}" ${it.f===id?"selected":""}>${esc(foodById(id).n)}</option>`).join("")}</select><input type="number" inputmode="decimal" step="any" min="0" style="width:84px" placeholder="${it.unit==="шт."?"шт.":"г"}" value="${esc(it.g)}" data-i="drIngG" data-j="${j}" id="dr-g-${j}" aria-label="${it.unit==="шт."?"Количество, штук":"Граммы"}"><span class="small muted">${it.unit||"г"}</span><button class="x" data-a="drIngDel" data-j="${j}" aria-label="Убрать">×</button></div>`).join("")}</div>
         <button class="btn-sm" style="align-self:flex-start" data-a="drIngAdd">+ продукт</button>
         <details class="art"><summary class="small">Нет нужного продукта? Добавь свой (на 100 г)</summary><div class="stack" style="margin-top:8px">${inp("nf.n","Название продукта",D.nf.n,"text")}<div class="grid2">${inp("nf.k","ккал",D.nf.k)}${inp("nf.p","Б, г",D.nf.p)}${inp("nf.f","Ж, г",D.nf.f)}${inp("nf.c","У, г",D.nf.c)}</div><button class="btn-sm" data-a="drNfAdd">Добавить продукт в блюдо</button></div></details>`}
      <div class="banner" id="dr-total">${draftTotalTxt(D)}</div>
@@ -1274,6 +1512,7 @@ function renderSheet(){
      <div class="row"><button class="grow btn-primary" data-a="renameSave">Сохранить</button>${sh.k==="p"&&PROGRAMS.some(x=>x.id===sh.id)&&settings().progNames?.[sh.id]?`<button data-a="renameReset">Вернуть исходное</button>`:""}</div>` }
   else if(sh.type==="delW"){ body=`<h2>Удалить тренировку?</h2><p class="muted" style="margin:0">Подходы и веса этой тренировки пропадут из истории и статистики.</p><div class="row"><button class="grow" data-a="sheetClose">Оставить</button><button class="grow btn-danger" data-a="delW">Удалить</button></div>` }
   else if(sh.type==="saveProg"){ body=`<h2>Сохранить как программу</h2><input id="prog-name" placeholder="Название, например «Верх тела»" value="${esc(sh.name||"")}" data-i="progName"><button class="btn-primary" data-a="doSaveProg">Сохранить</button>` }
+  else if(sh.type==="stockOpen"||sh.type==="stockMore"||sh.type==="stockEat")body=stockSheet(sh);
   el.innerHTML=`<div class="sheet-bg" data-a="sheetBg"><div class="sheet" role="dialog" aria-modal="true"><div class="row between"><span></span><button class="icon-btn" data-a="sheetClose" aria-label="Закрыть">×</button></div>${body}</div></div>`;
   if(sh.type==="done"&&!sh.animated){ sh.animated=true; countUp(el) }
 }
@@ -1368,6 +1607,46 @@ function makeEx(wid,it){ const prev=prevFor(it.ex,wid); const n=it.sets||4; cons
   return {id:uid(),exId:it.ex,target:it.reps||"",rest:it.rest||120,alt:it.alt||[],note:it.note||"",...(it.ss?{ss:it.ss}:{}),...(hint?{hint:hint.add}:{}),
     sets:[...Array(n)].map((_,j)=>({w:hint?hint.w:(prev?.sets[j]?.w??prev?.sets[prev.sets.length-1]?.w??(workUnit(it.ex)==="кг"?workCur(it.ex):null)??""),r:"",done:false}))} }
 const ACT={
+  stockOpen:d=>{UI.sheet={type:"stockOpen",key:d.key,id:d.id}},
+  stockMore:d=>{UI.sheet={type:"stockMore",key:d.key}},
+  stockEat:()=>{UI.sheet={type:"stockEat"}},
+  stockStop:()=>{
+    const key=UI.sheet.key;
+    if(!confirm("Убрать продукт из запасов? Записи в дневнике останутся."))return false;
+    settings().pantry=stockList().filter(p=>p.key!==key);save("meta","settings");UI.sheet=null
+  },
+  stockSave:()=>{
+    const sh=UI.sheet,more=sh.type==="stockMore",p=stockList().find(p=>p.key===sh.key);
+    let id=p?.id||$("#stId")?.value;
+    const custom=$("#stCustom");
+    if(!custom&&!p&&(!stockFood(id)||stockList().some(v=>v.id===id))){toast("Выбери другой продукт");return false}
+    const input=$("#stQty"),q=r1(num(input.value)),min=more?p.min:r1(num($("#stMin").value));
+    if(!input.value||q<0||q>1000000||min<0||min>1000000||(more&&!q)){toast("Проверь количество");return false}
+    if(custom){
+      const n=custom.value.trim(),inputs=[0,1,2,3].map(i=>$("#stN"+i));
+      if(!n||inputs.some(x=>x.value===""||num(x.value)<0)){toast("Заполни название и КБЖУ на 100 г");return false}
+      if([...stockFoods().values()].some(f=>f.n.trim().toLowerCase()===n.toLowerCase())){toast("Продукт уже есть в списке. Выбери его по названию.");return false}
+      const [k,protein,f,c]=inputs.map(i=>num(i.value));id="u"+uid();
+      settings().myFoods={...settings().myFoods,[id]:{n,k,p:protein,f,c}}
+    }
+    if(pieceDefault(id)&&!more){
+      const grams=r1(num($("#stWeight").value));
+      if(grams<=0||grams>3000){toast("Проверь вес одной штуки");return false}
+      settings().pieceWeights={...settings().pieceWeights,[id]:grams};
+    }
+    if(!p)settings().pantry=[...stockList(),{key:uid(),id,name:stockFood(id).n,base:q,min,pieces:!!pieceDefault(id)}];
+    else{
+      const current=remaining().get(p.key);
+      p.base=p.base+(more?q:q-current);p.min=min
+    }
+    save("meta","settings");UI.sheet=null;toast(more?"Запас пополнен":"Запас сохранён")
+  },
+  stockRecord:()=>{
+    const parts=readPart();if(!parts?.length)return false;
+    const {id,q}=parts[0],fd=stockFood(id),m=id.startsWith("fixed:")?q:id==="egg"?q/2:q*(pieceWeight(id)||1)/100;
+    putMeals(UI.day,[{parts,n:fd.n+" · "+fmtN(q)+" "+stockUnit(id),k:Math.round(fd.k*m),p:r1(fd.p*m),f:r1(fd.f*m),c:r1(fd.c*m)}]);
+    UI.foodTab="diary"
+  },
   tab:d=>{UI.tab=d.v; if(d.v!=="more")UI.more=null; if(d.v==="train")UI.openWorkout=null; scrollTo(0,0)},
   go:d=>{UI.tab=d.v; UI.sheet=null; if(d.v==="more") UI.more=d.m||null; else if(d.v==="food") UI.foodTab=d.m||"diary"; else if(d.v==="progress") UI.progTab=d.m||UI.progTab||"train"; else if(d.v==="today") UI.todayMode=d.m||"day"; scrollTo(0,0)},
   todayMode:d=>{UI.todayMode=d.v; scrollTo(0,0)}, foodTab:d=>{UI.foodTab=d.v}, progTab:d=>{UI.progTab=d.v}, refTab:d=>{UI.refTab=d.v}, histAll:()=>{UI.histAll=true},
@@ -1389,16 +1668,16 @@ const ACT={
   addGoal:d=>{const inp=document.getElementById("add-goal-"+d.w); const v=inp?.value.trim(); if(!v) return; week(d.w).goals.push({id:uid(),text:v,done:false}); save("weeks",d.w); inp.value=""},
   energy:d=>{const x=day(d.day); x.energy=x.energy===+d.v?0:+d.v; saveDay(d.day)},
   mood:d=>{const x=day(d.day); x.mood=x.mood===+d.v?0:+d.v; saveDay(d.day)},
-  addFood:d=>{const g=id=>document.getElementById(id)?.value.trim(); const n=g("fd-n"); if(!n&&!g("fd-k")){toast("Напиши, что съел, и калории");return}
+  addFood:d=>{const g=id=>document.getElementById(id)?.value.trim(); const n=g("fd-n"); if(!n&&!g("fd-k")){toast("Напиши, что съел, и калории");return} const parts=readPart();if(!parts)return false;
     if(document.getElementById("fd-save")?.checked&&n){ const st=settings(); st.myRecipes=[...(st.myRecipes||[]),{id:"m"+uid(),my:true,n,t:["Завтрак","Обед","Ужин"],fixed:{k:num(g("fd-k")),p:num(g("fd-p")),f:num(g("fd-f")),c:num(g("fd-c"))},note:"КБЖУ на порцию"}]; save("meta","settings") }
-    const x=day(d.day); x.food=x.food||[]; x.food.push({id:uid(),n:n||"Приём пищи",k:num(g("fd-k")),p:num(g("fd-p")),f:num(g("fd-f")),c:num(g("fd-c"))}); saveDay(d.day); toast("Записано: "+(n||"Приём пищи"))},
+    putMeals(d.day,[{parts,n:n||"Приём пищи",k:num(g("fd-k")),p:num(g("fd-p")),f:num(g("fd-f")),c:num(g("fd-c"))}])},
   delFood:d=>{const x=day(d.day); x.food=(x.food||[]).filter(f=>f.id!==d.id); saveDay(d.day)},
-  recipeAdd:d=>{const R=recipeCalc(+d.v),t=R.t; const x=day(UI.day); x.food=x.food||[]; x.food.push({id:uid(),n:R.label,k:Math.round(t.k),p:r1(t.p),f:r1(t.f),c:r1(t.c)}); saveDay(UI.day); toast("Добавлено: "+R.r.n)},
-  recipeTweak:d=>{ const ri=+d.v, R=recipeCalc(ri); UI.sheet={type:"recipeTweak",T:{ri,g:R.lines.map(l=>Math.round(l.qty)),off:{}}} },
+  recipeAdd:d=>{const R=recipeCalc(+d.v),t=R.t;putMeals(UI.day,[{parts:mealParts(R),n:R.label,k:Math.round(t.k),p:r1(t.p),f:r1(t.f),c:r1(t.c)}])},
+  recipeTweak:d=>{ const ri=+d.v, R=recipeCalc(ri); UI.sheet={type:"recipeTweak",T:{ri,g:R.lines.map(l=>l.unit==="шт."?Math.round(l.qty*10000)/10000:Math.round(l.qty)),off:{}}} },
   twOff:d=>{ const T=UI.sheet.T; T.off[d.j]=!T.off[d.j] },
-  twReset:()=>{ const T=UI.sheet.T; T.g=recipeCalc(T.ri).lines.map(l=>Math.round(l.qty)); T.off={} },
+  twReset:()=>{ const T=UI.sheet.T; T.g=recipeCalc(T.ri).lines.map(l=>l.unit==="шт."?Math.round(l.qty*10000)/10000:Math.round(l.qty)); T.off={} },
   twAdd:()=>{ const X=tweakCalc(UI.sheet.T), t=X.t; if(!X.lines.some(l=>l.g>0)){ toast("Оставь хотя бы один продукт"); return false }
-    const x=day(UI.day); x.food=x.food||[]; x.food.push({id:uid(),n:X.label,k:Math.round(t.k),p:r1(t.p),f:r1(t.f),c:r1(t.c)}); saveDay(UI.day); UI.sheet=null; toast("Добавлено: "+X.R.r.n) },
+    putMeals(UI.day,[{parts:mealParts(X),n:X.label,k:Math.round(t.k),p:r1(t.p),f:r1(t.f),c:r1(t.c)}])},
   rsel:d=>{const m=UI.rsel[d.r]||(UI.rsel[d.r]={}); m[d.i]=+d.v},
   rtag:d=>{UI.recipeTag=d.v},
   setTarget:()=>{const r=mifflin(settings().profile); if(r){settings().target={kcal:r.kcal,p:r.p,f:r.f,c:r.c}; save("meta","settings"); toast("Норма сохранена")}},
@@ -1477,8 +1756,8 @@ const ACT={
     const blob=await weekImage(D); UI.reportBlob=blob; UI.sheet={...UI.sheet,url:URL.createObjectURL(blob)}; renderSheet(); return false },
   deloadSnooze:()=>{ settings().deloadSnooze=ymd(addDays(new Date(),7)); save("meta","settings") },
   rscale:d=>{ UI.rscale={...(UI.rscale||{}),[d.r]:+d.v} },
-  favAdd:d=>{ const f=UI.favCache?.[+d.i]; if(!f) return; const x=day(d.day); x.food=x.food||[]; x.food.push({id:uid(),...f}); saveDay(d.day); toast("Добавлено: "+f.n) },
-  foodRepeat:d=>{ const y=peekDay(ymd(addDays(parseYmd(d.day),-1)))?.food||[]; if(!y.length) return; const x=day(d.day); x.food=[...(x.food||[]),...y.map(f=>({...f,id:uid()}))]; saveDay(d.day); toast(`Добавлено ${y.length} из вчерашнего дня`) },
+  favAdd:d=>{const f=UI.favCache?.[+d.i];if(f)putMeals(d.day,[f])},
+  foodRepeat:d=>{const y=peekDay(ymd(addDays(parseYmd(d.day),-1)))?.food||[];if(y.length)putMeals(d.day,y)},
   celeNext:(d,t,ev)=>{ if(t.classList.contains("cele-bg")&&ev.target!==t) return false; UI.cele.shift(); showCele(); return false },
   xpGoal:d=>{ gm().goal=+d.v; const c=gm().cel[todayKey()]; if(c) c.goal=xpDay(todayKey())>=+d.v?1:0; save("meta","settings") },
   achShare:async d=>{ const a=ACH.find(x=>x.id===d.id), t=tierOf(a,a.v()); if(!t) return false; UI.cele=[]; showCele(); if(UI.sheet?.url) URL.revokeObjectURL(UI.sheet.url);
@@ -1495,7 +1774,7 @@ const ACT={
     if(Store.assets&&id&&!id.startsWith("data:")){ try{ await Store.assets.delete(id) }catch(x){} } save("body",k); UI.sheet=null; toast("Фото удалено"); render(); return false },
   hardUpdate:()=>{ toast("Загружаю новую версию…"); hardUpdate(); return false }, checkUpd:()=>{ checkUpdate(true); return false },
   recipeNew:()=>{ UI.sheet={type:"recipeEdit",draft:{mode:"fixed",n:"",t:["Завтрак","Обед","Ужин"],fx:{},note:"",unit:false,items:[{f:"chicken",g:100}],nf:{}}} },
-  recipeEdit:d=>{ const r=(settings().myRecipes||[]).find(x=>x.id===d.id); if(!r) return; UI.sheet={type:"recipeEdit",draft:{id:r.id,mode:r.fixed?"fixed":"mix",n:r.n,t:[...r.t],fx:{...(r.fixed||{})},note:r.note||"",unit:!!r.unit,items:r.items?r.items.map(x=>({...x})):[{f:"chicken",g:100}],nf:{}}} },
+  recipeEdit:d=>{ const r=(settings().myRecipes||[]).find(x=>x.id===d.id); if(!r) return; UI.sheet={type:"recipeEdit",draft:{id:r.id,mode:r.fixed?"fixed":"mix",n:r.n,t:[...r.t],fx:{...(r.fixed||{})},note:r.note||"",unit:!!r.unit,items:r.items?r.items.map(pieceDraft):[{f:"chicken",g:100}],nf:{}}} },
   recipeDelAsk:d=>{ UI.sheet={type:"recipeDel",id:d.id} },
   recipeDel:d=>{ const st=settings(); st.myRecipes=(st.myRecipes||[]).filter(x=>x.id!==d.id); UI.rscale={}; UI.rsel={}; save("meta","settings"); UI.sheet=null; toast("Блюдо удалено") },
   drMode:d=>{ UI.sheet.draft.mode=d.v }, drUnit:()=>{ UI.sheet.draft.unit=!UI.sheet.draft.unit },
@@ -1520,8 +1799,12 @@ const ACT={
     try{ await Store.downloads.save({filename:fn,data}) }catch(e){ if(e?.code!=="declined"&&e?.code!=="cancelled") toast("Не удалось сохранить файл") } return false },
 };
 const CHG={
+  stockSelect:(d,t)=>{UI.sheet.id=t.value},stockPick:(d,t)=>{$("#mealCountLabel").style.display=t.value?"":"none";return false},
   sleep:(d,t)=>{day(d.day).sleep=t.value; saveDay(d.day); return false},
-  drIngF:(d,t)=>{ UI.sheet.draft.items[+d.j].f=t.value; renderSheet(); return false },
+  drIngF:(d,t)=>{const items=UI.sheet.draft.items,j=+d.j,id=t.value;
+    const prev=items[j],each=pieceWeight(id)||(id==="egg"?50:0);
+    items[j]=each?{f:id,g:1,unit:"шт.",gPerUnit:each}:{f:id,g:prev.unit==="шт."?100:prev.g};
+    renderSheet();return false },
   cardioMin:(d,t)=>{const w=S.workouts[d.id]; w.cardio=w.cardio||{}; w.cardio.min=num(t.value); save("workouts",d.id)},
   body:(d,t)=>{const k=todayKey(); const e=S.body[k]||(S.body[k]={}); if(t.value==="") delete e[d.v]; else e[d.v]=num(t.value); save("body",k)},
   photoDay:(d,t)=>{ UI.photoDay=t.value||"" },
