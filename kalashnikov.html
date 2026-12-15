@@ -195,7 +195,7 @@ details.art p,details.art li{color:var(--ink);max-width:65ch}
 
 /* Visual catalog: compact, stable dimensions in light and dark themes */
 .visual-thumb{display:inline-flex;align-items:center;justify-content:center;flex:none;width:42px;height:42px;border-radius:11px;background:linear-gradient(145deg,#f6f5ee,#e7e8e1);overflow:hidden;vertical-align:middle;border:1px solid rgba(135,145,131,.18)}
-.visual-thumb svg{width:100%;height:100%;display:block}
+.visual-thumb img{width:100%;height:100%;display:block;object-fit:cover}
 .visual-thumb.visual-ex{background:linear-gradient(145deg,#e9eeeb,#cdd6d3)}
 .visual-thumb.v-mini{width:30px;height:30px;border-radius:8px}
 .visual-thumb.v-large{width:62px;height:62px;border-radius:13px}
@@ -221,79 +221,21 @@ details.art p,details.art li{color:var(--ink);max-width:65ch}
 
 /* ---------- Локальные визуальные миниатюры, без сетевых запросов ---------- */
 const VIS_FOOD={
- oats:"grain",milk:"milk",milk32:"milk",espresso:"coffee",egg:"egg",chicken:"chicken",turkey:"turkey",turkeySlice:"turkey",cream_cheese:"cream",gouda:"cheese",tomato:"tomato",cucumber:"cucumber",veg:"salad",pickle:"cucumber",lettuce:"lettuce",jalapeno:"pepper",teriyaki:"sauce",whey:"protein",banana:"banana",nectarine:"fruit",nuts:"nuts",rice:"rice",buckwheat:"grain",bulgur:"grain",tvorog:"curd",greek:"cream"
+ oats:"grain",milk:"milk",milk32:"milk",espresso:"espresso",egg:"egg",chicken:"chicken",turkey:"turkey",turkeySlice:"turkey",cream_cheese:"cream_cheese",gouda:"cheese",tomato:"tomato",cucumber:"cucumber",veg:"salad",pickle:"pickle",lettuce:"lettuce",jalapeno:"pepper",teriyaki:"sauce",whey:"protein",banana:"banana",nectarine:"fruit",nuts:"nuts",rice:"rice",buckwheat:"buckwheat",bulgur:"bulgur",tvorog:"curd",greek:"cream"
 };
 const VIS_RULES=[
- [/овсяноблин|блин|панкейк/,"pancake"],[/несладкая овсянка|овсянка.*индейк/,"savory"],[/куриц.*круп|индейк.*круп|куриц.*рис|филе.*рис|куриц.*греч/,"lunch"],[/творог.*йогурт|творог.*банан/,"dessert"],[/овсянка|каша/,"porridge"],[/капучино|латте|кофе|эспрессо/,"coffee"],[/коктейль|шейк/,"shake"],[/хлебц|крекер/,"cracker"],[/банан/,"banana"],[/яйц/,"egg"],[/индейк/,"turkey"],[/куриц|курин/,"chicken"],[/творожный сыр|йогурт|сметан/,"cream"],[/творог/,"curd"],[/сыр/,"cheese"],[/молоко|кефир/,"milk"],[/овсяные хлопья|греч|булгур/,"grain"],[/рис/,"rice"],[/помидор.*огурец|салат/,"salad"],[/помидор|томат/,"tomato"],[/огурец/,"cucumber"],[/салат|зелень/,"lettuce"],[/перец|халапеньо/,"pepper"],[/соус/,"sauce"],[/протеин/,"protein"],[/нектарин|персик|яблок/,"fruit"],[/орех/,"nuts"],[/макарон|паста/,"pasta"],[/рыб|лосос|семг/,"fish"],[/хлеб/,"cracker"],[/шоколад|печень|конфет/,"snack"]
+ [/овсяноблин|блин|панкейк/,"pancake"],[/несладкая овсянка|овсянка.*индейк/,"savory"],[/куриц.*круп|индейк.*круп|куриц.*рис|филе.*рис|куриц.*греч/,"lunch"],[/творог.*йогурт|творог.*банан/,"dessert"],[/овсяные хлопья/,"grain"],[/овсянка|каша/,"porridge"],[/эспрессо/,"espresso"],[/капучино|латте|кофе/,"coffee"],[/коктейль|шейк/,"shake"],[/хлебц|крекер/,"cracker"],[/банан/,"banana"],[/яйц/,"egg"],[/индейк/,"turkey"],[/куриц|курин/,"chicken"],[/творожный сыр/,"cream_cheese"],[/йогурт|сметан/,"cream"],[/творог/,"curd"],[/сыр/,"cheese"],[/молоко|кефир/,"milk"],[/греч/,"buckwheat"],[/булгур/,"bulgur"],[/рис/,"rice"],[/помидор.*огурец|салат/,"salad"],[/помидор|томат/,"tomato"],[/маринованн.*огур|солен.*огур/,"pickle"],[/огурец|огурц/,"cucumber"],[/салат|зелень/,"lettuce"],[/перец|халапеньо/,"pepper"],[/соус/,"sauce"],[/протеин/,"protein"],[/нектарин|персик|яблок/,"fruit"],[/орех/,"nuts"],[/макарон|паста/,"pasta"],[/рыб|лосос|семг/,"fish"],[/хлеб/,"cracker"],[/шоколад|печень|конфет/,"snack"]
 ];
 function visualFood(name,id){return (Object.prototype.hasOwnProperty.call(VIS_FOOD,id)?VIS_FOOD[id]:null)||VIS_RULES.find(([rx])=>rx.test(String(name||"").toLowerCase().replace(/ё/g,"е")))?.[1]||"meal"}
-const vEllipse=(x,y,rx,ry,c,extra="")=>'<ellipse cx="'+x+'" cy="'+y+'" rx="'+rx+'" ry="'+ry+'" fill="'+c+'" '+extra+'/>';
-const vPath=(d,c,stroke="none",w=1)=>'<path d="'+d+'" fill="'+c+'" stroke="'+stroke+'" stroke-width="'+w+'" stroke-linecap="round" stroke-linejoin="round"/>';
-const vRect=(x,y,w,h,r,c)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+r+'" fill="'+c+'"/>';
-const vDots=(n,c,rx=2,ry=1)=>Array.from({length:n},(_,i)=>vEllipse(32+Math.cos(i*2.399)*Math.sqrt(i/n)*18,31+Math.sin(i*2.399)*Math.sqrt(i/n)*11,rx,ry,Array.isArray(c)?c[i%c.length]:c,'transform="rotate('+((i*37)%180)+' '+(32+Math.cos(i*2.399)*Math.sqrt(i/n)*18)+' '+(31+Math.sin(i*2.399)*Math.sqrt(i/n)*11)+')"')).join("");
-const vPlate=()=>vEllipse(32,45,25,11,"#c7c4b8")+vEllipse(32,37,29,20,"#fafaf5")+vEllipse(32,37,23,14,"#dcded7")+vEllipse(32,35,22,13,"#fff");
-const vBowl=(c)=>vPath("M7 32 Q9 57 32 57 Q55 57 57 32","#d6d9d4")+vEllipse(32,31,26,15,"#fdfcf8")+vEllipse(32,31,22,12,c);
-const vLeaf=(x,y,c="#5b963c")=>vPath("M"+x+" "+y+" q-10 -13 -14 0 q8 8 14 0",c);
-const vEgg=(x,y)=>vEllipse(x,y,10,14,"#f4e3c9",'transform="rotate(18 '+x+' '+y+')"')+vEllipse(x-3,y-4,4,7,"#fff5e3");
-function foodArt(key){
- switch(key){
- case "banana":return vPath("M13 18 Q12 46 36 49 Q50 48 53 24 Q57 47 44 55 Q18 64 10 39 Q7 27 13 18","#d9a227")+vPath("M14 16 Q18 44 39 44 Q51 42 54 21 Q59 40 47 49 Q24 57 13 35 Q9 24 14 16","#f4ce47")+vPath("M13 17 l-3 -7 4 -2 4 9 M53 21 l2 -5 3 2 -2 7","#786346");
- case "egg":return vEgg(23,37)+vEgg(41,32)+vEllipse(33,48,13,5,"#e4d7c3")+vEllipse(33,44,13,10,"#fff9ee")+vEllipse(33,44,6,6,"#efb239");
- case "chicken":case "turkey":return vPath("M8 40 Q5 20 24 16 Q40 10 55 27 Q62 43 40 49 Q22 55 8 40",key==="turkey"?"#d99b86":"#e7aa94")+vPath("M13 35 Q15 19 29 20 Q44 18 51 30 M19 43 Q31 34 48 35","none","#f9d1be",3)+vLeaf(51,48);
- case "tomato":return vEllipse(23,38,16,15,"#d84b35")+vEllipse(43,32,14,14,"#e65b3b")+vPath("M23 23 l-8 -4 5 7 -8 3 9 1 4 7 3 -8 8 -4 -9 0 -2 -5 M43 17 l-6 7 -7 -1 9 6 5 -4 9 -3 -9 -1","#488344");
- case "cucumber":return vPath("M13 49 Q2 43 12 33 L40 13 Q53 8 57 21 Q60 28 48 36 L23 52 Q18 55 13 49","#4e8846")+vPath("M14 42 L47 19","none","#8ebd65",3)+vEllipse(46,45,12,8,"#437e39")+vEllipse(46,44,10,6,"#cee4a1")+vDots(6,"#a4bf73",1,1);
- case "pepper":return vPath("M15 19 Q35 9 49 23 Q59 41 13 54 Q26 44 20 35 Q9 28 15 19","#458844")+vPath("M24 18 Q20 9 32 9","none","#326037",4)+vPath("M20 24 Q31 19 38 25","none","#93c66b",3);
- case "lettuce":case "salad":return vBowl("#659b4b")+[0,1,2,3,4,5].map(i=>vLeaf(20+(i%3)*12,22+Math.floor(i/3)*12,i%2?"#8dbd60":"#417e42")).join("")+(key==="salad"?vEllipse(26,35,7,5,"#ed684b")+vEllipse(44,27,6,5,"#e35840")+vEllipse(34,30,7,4,"#d2e7a4"):"");
- case "milk":return vPath("M19 11 L43 11 49 22 49 55 15 55 15 22 Z","#f5f7f3")+vPath("M19 11 L43 11 49 22 25 22 Z","#b9d1df")+vRect(15,34,34,14,1,"#79abc8")+vRect(30,8,12,5,2,"#e1e9e9")+vPath("M30 37 Q22 47 32 47 Q42 47 34 37 Z","#fff");
- case "coffee":return vEllipse(32,48,28,8,"#d5d4cb")+vPath("M48 24 Q66 19 61 36 Q58 43 48 42","none","#eeeae0",6)+vPath("M9 24 Q9 48 31 48 Q51 48 53 24","#faf9f2")+vEllipse(31,24,22,13,"#a76d3e")+vEllipse(31,24,18,10,"#c38d5c")+vPath("M31 34 Q6 20 20 17 Q28 15 31 23 Q35 15 43 17 Q56 22 31 34","#fff1d2");
- case "shake":return vPath("M20 17 L44 17 40 56 24 56 Z","#d3b99e")+vRect(18,12,28,7,3,"#444d50")+vRect(28,6,14,7,2,"#353c40")+vRect(23,28,18,17,3,"#e8ddce")+vPath("M32 30 l-5 8 6 -1 -2 7 8 -10 -6 1z","#776247");
- case "protein":return vRect(16,12,32,44,6,"#e2e4df")+vRect(15,8,34,9,3,"#4b5255")+vRect(18,27,28,19,3,"#535e61")+vPath("M34 28 l-8 9 7 0 -4 8 12 -12 -8 1z","#d4e999");
- case "cheese":return vPath("M8 29 L43 15 56 35 56 50 8 50 Z","#e6b84a")+vPath("M8 29 L43 15 56 35 8 39 Z","#f4d57a")+vEllipse(30,29,4,3,"#d3a33c")+vEllipse(46,34,3,2,"#d3a33c")+vEllipse(20,44,4,3,"#c89837")+vEllipse(43,45,3,3,"#c89837");
- case "fruit":return vEllipse(32,36,21,21,"#e69a4c")+vEllipse(25,33,13,17,"#e87643")+vPath("M33 16 Q44 12 49 10 Q44 22 33 16","#538b45")+vPath("M33 16 l3 -7","none","#6f5438",2);
- case "sauce":return vRect(22,16,20,40,5,"#704130")+vRect(24,7,16,11,2,"#393b3b")+vRect(20,28,24,16,2,"#e3cf9b")+vPath("M26 36 h12","none","#84543c",2);
- case "rice":return vBowl("#f5efdf")+vDots(46,["#fffaf0","#e6dfc7","#f2ead8"],2.5,1.1);
- case "grain":return vBowl("#b99a69")+vDots(40,["#e5ca9b","#c9a87a","#f2d8ab"],2.6,1.4);
- case "nuts":return vBowl("#ba9061")+vDots(19,["#e4c08a","#986743","#c79b6a"],4,2.4);
- case "cream":case "curd":return vBowl("#fff9ed")+vDots(29,key==="curd"?["#ece5d2","#fffdf1"]:"#f8f6ea",3,2);
- case "porridge":case "savory":case "dessert":return vBowl(key==="dessert"?"#f5f2e7":"#d6b98b")+vDots(32,["#eed7ae","#d4b68a","#f4e4c4"],2.4,1.4)+(key==="savory"?vEllipse(23,31,9,7,"#fff8e9")+vEllipse(23,31,4,4,"#eab13a")+vEllipse(42,27,7,5,"#df694c")+vLeaf(43,37):vEllipse(23,26,5,5,"#934453")+vEllipse(39,29,5,5,"#4f5c80")+vEllipse(30,35,6,5,"#f8e6a5")+vEllipse(43,36,6,5,"#f4d992"));
- case "pancake":return vPlate()+vPath("M10 31 Q18 17 38 20 L53 38 Q45 49 18 43 Z","#c98d4e")+vPath("M10 29 Q20 14 38 18 L53 35 Q32 42 10 29","#e8ba70")+vPath("M18 29 L41 33","none","#a96d37",2)+vLeaf(50,39)+vEllipse(40,36,5,3,"#d65b43");
- case "lunch":case "fish":case "pasta":return vPlate()+vEllipse(23,32,13,10,"#eee1b9")+vDots(22,"#faf2d9",2.4,1)+vPath("M31 24 Q42 17 51 30 L44 43 Q29 44 29 34Z",key==="fish"?"#e99b71":"#c88a50")+vPath("M34 30 l12 4 M32 35 l12 4","none","#875334",1.8)+vLeaf(23,44)+vEllipse(19,44,5,4,"#dd614c");
- case "cracker":case "snack":return vEllipse(25,36,17,17,key==="snack"?"#9b6648":"#dfbc83")+vEllipse(42,31,15,15,key==="snack"?"#79503b":"#ecd09a")+vDots(22,key==="snack"?"#563829":"#ba9864",1.5,1.4);
- default:return vPlate()+vPath("M24 24 v22 M20 24 v9 q4 5 8 0 v-9 M40 24 q-7 12 0 15 v7","none","#8b9289",3);
- }
-}
-const VIS_EX={leg_curl:"legcurl",leg_ext:"legext",leg_press:"legpress",row_seated:"row",lat_pull:"lat",pullover_machine:"lat",db_incline:"incline",hammer_press:"press",dips_machine:"dip",bench:"bench",chest_horiz:"press",shoulder_machine:"overhead",shoulder_new:"overhead",cable_lateral:"lateral",db_seated_press:"overhead",rear_delt:"rear",scott:"scott",barbell_curl:"curl",hammer:"curl",biceps_machine:"scott",rope_oh:"trioh",pushdown:"pushdown",tri_behind:"pushdown",pullup:"pullup",pullup_assist:"pullup",back_row:"row",chest_press:"press",chest_machine:"press",smith_press:"bench",lateral_machine:"lateral",ohp_machine:"overhead",cable_cross_rear:"rear",delt_machine:"lateral",scott_machine:"scott",hack_squat:"legpress",calf_raise:"calf",knee_raise:"kneeraise",cross_crunch:"crunch"};
-function exerciseArt(key){
- const frame="#9aa5a9",pad="#48565c",skin="#d8ae8c",shirt="#748e57",pants="#37434b";
- const L=(d,c=frame,w=3)=>vPath(d,"none",c,w);
- const H=(x,y)=>vEllipse(x,y,5,6,skin);
- const T=(d)=>L(d,shirt,9);
- const A=(d)=>L(d,skin,4);
- const P=(d)=>L(d,pants,6);
- const B=(x,y)=>vRect(x-5,y-3,10,6,2,pad);
- let art="";
- switch(key){
- case "bench":case "incline":art=L("M10 55 H55 M15 55 V40 M45 55 V40 M12 11 V47 M52 11 V47")+L(key==="incline"?"M17 29 L40 43 H50":"M12 41 H51",pad,5)+H(17,key==="incline"?24:33)+T(key==="incline"?"M23 29 L37 40":"M24 36 H39")+P("M38 40 L48 43 L50 54")+A("M26 34 L27 23 L29 19 M33 37 L39 22 L41 19")+L("M12 18 H52",pad,2)+B(17,18)+B(47,18);break;
- case "legpress":art=L("M8 55 H58 M13 55 L40 10 M28 55 L55 17 M39 18 L53 27",frame,4)+L("M10 42 L24 50",pad,6)+H(15,34)+T("M20 39 L29 46")+P("M29 46 L38 35 L45 28")+L("M42 25 L54 33",pad,5);break;
- case "legcurl":case "legext":art=L("M12 55 H54 M20 55 V37 M42 55 V36")+L("M19 34 H44 M18 34 V17",pad,5)+H(23,13)+T("M23 22 V32")+P(key==="legcurl"?"M25 35 H43 L39 50":"M25 35 H43 L52 35")+A("M25 23 L37 30")+vEllipse(key==="legcurl"?39:51,key==="legcurl"?50:35,5,4,pad);break;
- case "lat":case "pullup":case "kneeraise":case "dip":art=L("M10 56 V8 H54 V56 M8 56 H56 M19 13 H45",frame,3)+H(32,23)+T("M32 31 V40")+A(key==="dip"?"M28 30 L20 40 L20 31 M36 30 L44 40 L44 31":"M28 30 L22 23 L20 13 M36 30 L42 23 L44 13")+P(key==="kneeraise"?"M29 41 L22 35 L20 44 M35 41 L42 35 L44 44":"M29 41 L27 53 M35 41 L37 53")+(key==="lat"?L("M23 45 H41 M32 45 V56",pad,4):"");break;
- case "row":art=L("M8 55 H57 M12 55 V12 H18 V40 M22 43 H46 M31 43 V55",frame,3)+H(42,21)+T("M40 28 L37 41")+P("M37 41 L24 46 L15 45")+A("M40 30 L30 34 L21 31")+L("M20 31 H12",pad,2);break;
- case "overhead":case "press":art=L("M13 55 H53 M31 55 V43 M18 43 V22 M14 13 H50 V55",frame,3)+L("M20 42 H37 M20 22 V42",pad,5)+H(30,18)+T("M30 26 V39")+P("M30 39 L42 43 L44 54")+A(key==="overhead"?"M27 27 L19 22 L19 12 M33 27 L41 22 L41 12":"M28 28 L20 33 L13 29 M34 28 L43 31 L51 26")+B(19,key==="overhead"?11:29)+B(41,key==="overhead"?11:26);break;
- case "scott":case "curl":art=(key==="scott"?L("M12 55 H50 M20 55 V32 M17 33 L39 40",frame,4):"")+H(31,13)+T("M31 22 V39")+P("M29 39 L26 54 M34 39 L37 54")+A("M27 24 L20 36 L19 25 M35 24 L42 36 L43 25")+B(19,24)+B(43,24);break;
- case "trioh":case "pushdown":art=L("M11 55 V8 H50 M10 55 H25 M47 8 V23",frame,3)+H(32,18)+T("M32 26 V40")+P("M29 40 L26 55 M35 40 L39 55")+A(key==="trioh"?"M29 27 L25 13 L32 9 M35 27 L41 13 L35 9":"M29 27 L25 37 L35 44 M35 27 L39 37 L41 44")+L(key==="trioh"?"M47 8 L34 9":"M47 8 L39 44",pad,1.5);break;
- case "rear":case "lateral":art=H(32,13)+T("M32 22 V39")+P("M29 39 L25 55 M35 39 L39 55")+A("M28 25 L17 27 L8 23 M36 25 L47 27 L56 23")+B(8,23)+B(56,23);break;
- case "calf":art=L("M13 56 H50 M15 51 H47",pad,4)+H(32,11)+T("M32 19 V34")+P("M29 34 L27 48 L31 52 M35 34 L37 48 L41 52")+A("M28 21 L22 34 M36 21 L42 34");break;
- case "crunch":art=L("M7 53 H57",frame,3)+H(15,40)+T("M23 44 L35 48")+P("M35 48 L44 30 L54 49")+A("M24 43 L31 33 L19 36");break;
- default:art=L("M10 32 H54",pad,5)+vRect(8,20,10,24,3,pad)+vRect(46,20,10,24,3,pad)+vRect(3,25,5,14,2,frame)+vRect(56,25,5,14,2,frame);
- }
- return art;
-}
+const PHOTO_EX=new Set(["leg_curl", "leg_ext", "leg_press", "row_seated", "lat_pull", "pullover_machine", "db_incline", "hammer_press", "dips_machine", "bench", "chest_horiz", "shoulder_machine", "shoulder_new", "cable_lateral", "db_seated_press", "rear_delt", "scott", "barbell_curl", "hammer", "biceps_machine", "rope_oh", "pushdown", "tri_behind", "pullup", "pullup_assist", "back_row", "chest_press", "chest_machine", "smith_press", "lateral_machine", "ohp_machine", "cable_cross_rear", "delt_machine", "scott_machine", "hack_squat", "calf_raise", "knee_raise", "cross_crunch"]);
 function visualThumb(kind,key,size=""){
- const isEx=kind==="ex", art=isEx?exerciseArt(key):foodArt(key);
- return '<span class="visual-thumb '+size+(isEx?' visual-ex':'')+'" aria-hidden="true"><svg viewBox="0 0 64 64" focusable="false" xmlns="http://www.w3.org/2000/svg">'+art+'</svg></span>';
+ const isEx=kind==="ex";
+ const safeKey=/^[a-z0-9_]+$/.test(key)?key:(isEx?"generic":"meal");
+ const src="./thumbs/v1/"+(isEx?"ex-":"food-")+safeKey+".webp";
+ return '<span class="visual-thumb '+size+(isEx?' visual-ex':'')+'" aria-hidden="true"><img src="'+src+'" alt="" width="216" height="216" loading="lazy" decoding="async" draggable="false"></span>';
 }
 const foodThumb=(name,id,size)=>visualThumb("food",visualFood(name,id),size);
-const exThumb=(id,size)=>visualThumb("ex",VIS_EX[id]||"generic",size);
+const exThumb=(id,size)=>visualThumb("ex",PHOTO_EX.has(id)?id:"generic",size);
 
 /* ---------- справочник упражнений (из FullBody, FullBody1, FullBody2 и старого трекера) ---------- */
 const EX = {

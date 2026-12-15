@@ -48,13 +48,21 @@ open(os.path.join(OUT, "version.txt"), "w").write(BUILD)
 src = open(os.path.join(ROOT, "kalashnikov.html"), encoding="utf8").read().replace("__BUILD__", BUILD)
 open(os.path.join(OUT, "index.html"), "w", encoding="utf8").write(HEAD + src + TAIL)
 
+THUMBS_DIR = os.path.join(OUT, "thumbs", "v1")
+THUMBS = sorted("./thumbs/v1/" + name for name in os.listdir(THUMBS_DIR) if name.endswith(".webp")) if os.path.isdir(THUMBS_DIR) else []
+
 open(os.path.join(OUT, "sw.js"), "w", encoding="utf8").write("""const C="kalashnikov-""" + BUILD + """";
-const ASSETS=["./","./index.html","./manifest.webmanifest","./icon-192.png?v=2","./icon-512.png?v=2","./icon-180.png?v=2","./icon-32.png?v=2"];
+const ASSETS=["./","./index.html","./manifest.webmanifest","./icon-192.png?v=2","./icon-512.png?v=2","./icon-180.png?v=2","./icon-32.png?v=2",...""" + json.dumps(THUMBS) + """];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(ASSETS)));self.skipWaiting()});
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k)))));self.clients.claim()});
 // Сначала сеть (страницу и номер версии — мимо кэша браузера, чтобы обновления приходили сразу), без сети — из кэша.
 self.addEventListener("fetch",e=>{
-  if(e.request.method!=="GET") return; const fresh=e.request.mode==="navigate"||/(index\\.html|version\\.txt)$/.test(new URL(e.request.url).pathname);
+  if(e.request.method!=="GET") return;
+  const u=new URL(e.request.url), t=new URL("./thumbs/",self.registration.scope);
+  if(u.origin===t.origin && u.pathname.startsWith(t.pathname)){
+    e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request)).catch(()=>Response.error())); return;
+  }
+  const fresh=e.request.mode==="navigate"||/(index\\.html|version\\.txt)$/.test(new URL(e.request.url).pathname);
   e.respondWith(fetch(e.request,fresh?{cache:"no-store"}:{}).then(r=>{const cp=r.clone(); if(r.ok) caches.open(C).then(c=>c.put(e.request,cp)); return r})
     .catch(()=>caches.match(e.request).then(r=>r||caches.match("./index.html"))));
 });
