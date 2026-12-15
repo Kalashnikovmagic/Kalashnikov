@@ -239,7 +239,6 @@ function visualThumb(kind,key,size=""){
  return '<span class="visual-thumb '+size+(isEx?' visual-ex':'')+'" aria-hidden="true"><img src="'+src+'" alt="" width="216" height="216" loading="lazy" decoding="async" draggable="false"></span>';
 }
 const foodThumb=(name,id,size)=>visualThumb("food",visualFood(name,id),size);
-const EX_PHOTO_VARIANTS=Object.freeze({chest_press:"chest_press_v2",chest_machine:"chest_machine_red_bench",delt_machine:"delt_machine_matrix"});
 let personalExercisePhotos=Object.create(null);
 const PERSONAL_PHOTO_DB="kalashnikov-device-media";
 function checkPhotoPack(x){
@@ -288,7 +287,7 @@ async function clearPersonalPhotos(){
 function exThumb(id,size=""){
  const personal=personalExercisePhotos[id];
  if(personal) return '<span class="visual-thumb '+size+' visual-ex" aria-hidden="true"><img src="'+personal+'" alt="" width="216" height="216" loading="lazy" decoding="async" draggable="false"></span>';
- return visualThumb("ex",PHOTO_EX.has(id)?(EX_PHOTO_VARIANTS[id]||id):"generic",size);
+ return visualThumb("ex",PHOTO_EX.has(id)?"alexey_"+id:"generic",size);
 }
 
 /* ---------- справочник упражнений (из FullBody, FullBody1, FullBody2 и старого трекера) ---------- */
