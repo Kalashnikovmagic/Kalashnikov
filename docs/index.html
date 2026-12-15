@@ -268,7 +268,56 @@ function visualThumb(kind,key,size=""){
 }
 const foodThumb=(name,id,size)=>visualThumb("food",visualFood(name,id),size);
 const EX_PHOTO_VARIANTS=Object.freeze({chest_press:"chest_press_v2",chest_machine:"chest_machine_red_bench",delt_machine:"delt_machine_matrix"});
-const exThumb=(id,size)=>visualThumb("ex",PHOTO_EX.has(id)?(EX_PHOTO_VARIANTS[id]||id):"generic",size);
+let personalExercisePhotos=Object.create(null);
+const PERSONAL_PHOTO_DB="kalashnikov-device-media";
+function checkPhotoPack(x){
+ if(x?.kind!=="kalashnikov.exercise-photos"||x.version!==1||!x.images||Object.getPrototypeOf(x.images)!==Object.prototype) throw Error("Неверный формат набора");
+ const entries=Object.entries(x.images);
+ if(!entries.length||entries.length>PHOTO_EX.size) throw Error("Неверное количество миниатюр");
+ const filtered=Object.create(null);
+ for(const [id,value] of entries){
+  if(!PHOTO_EX.has(id)||typeof value!=="string"||value.length>90000||!/^data:image\/webp;base64,[A-Za-z0-9+/]+={0,2}$/.test(value)) throw Error("Некорректная миниатюра");
+  const sig=atob(value.slice("data:image/webp;base64,".length, "data:image/webp;base64,".length+16));
+  if(sig.slice(0,4)!=="RIFF"||sig.slice(8,12)!=="WEBP") throw Error("Неверный формат миниатюры");
+  filtered[id]=value;
+ }
+ return filtered;
+}
+function privatePhotoStore(action, value){
+ return new Promise((resolve,reject)=>{
+  const opening=indexedDB.open(PERSONAL_PHOTO_DB,1);
+  opening.onupgradeneeded=()=>{const db=opening.result;if(!db.objectStoreNames.contains("packs"))db.createObjectStore("packs");};
+  opening.onerror=()=>reject(opening.error);
+  opening.onsuccess=()=>{
+   const db=opening.result, tx=db.transaction("packs",action==="read"?"readonly":"readwrite"), st=tx.objectStore("packs");
+   let get=action==="save"?st.put(value,"exercise"):action==="clear"?st.delete("exercise"):st.get("exercise");
+   tx.oncomplete=()=>{const answer=get.result;db.close();resolve(answer);};
+   tx.onerror=tx.onabort=()=>{db.close();reject(tx.error||Error("Не сохранилось"));};
+  };
+ });
+}
+async function loadPersonalPhotos(){
+ try{const saved=await privatePhotoStore("read");if(saved){personalExercisePhotos=checkPhotoPack(saved);scheduleRender();}}catch(e){}
+}
+async function importPersonalPhotos(file){
+ if(!file)return;
+ try {
+  if(file.size>3000000)throw Error("Файл слишком большой");
+  const x=JSON.parse(await file.text()), photos=checkPhotoPack(x);
+  await privatePhotoStore("save",x);
+  personalExercisePhotos=photos;
+  toast("Личные миниатюры установлены"); render();
+ }catch(e){toast("Не удалось загрузить набор: "+(e.message||"проверь файл"));render();}
+}
+async function clearPersonalPhotos(){
+ try{await privatePhotoStore("clear");personalExercisePhotos=Object.create(null);toast("Вернул обычные миниатюры");render();}
+ catch(e){toast("Не удалось удалить набор");}
+}
+function exThumb(id,size=""){
+ const personal=personalExercisePhotos[id];
+ if(personal) return '<span class="visual-thumb '+size+' visual-ex" aria-hidden="true"><img src="'+personal+'" alt="" width="216" height="216" loading="lazy" decoding="async" draggable="false"></span>';
+ return visualThumb("ex",PHOTO_EX.has(id)?(EX_PHOTO_VARIANTS[id]||id):"generic",size);
+}
 
 /* ---------- справочник упражнений (из FullBody, FullBody1, FullBody2 и старого трекера) ---------- */
 const EX = {
@@ -1379,6 +1428,13 @@ function vSettings(){
    <div class="add"><input id="add-habit" placeholder="Новая привычка" data-enter="addHabit" autocomplete="off"><select id="add-habit-parts" style="width:auto" aria-label="Сколько блоков">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<option value="${n}">${n} бл.</option>`).join("")}</select><button data-a="addHabit">Добавить</button></div></section>
   ${vRecurring()}
   <div class="eyebrow">Оформление</div>
+  <section class="card"><h2>Личные миниатюры упражнений</h2>
+  <p class="small muted" style="margin:0">Набор хранится только на этом устройстве. Фото не отправляются на сервер и не добавляются в общие резервные копии.</p>
+  <div class="row"><label class="small" for="exercise-photo-pack">Загрузить набор миниатюр (.json)</label>
+  <input id="exercise-photo-pack" type="file" accept=".json,application/json" data-c="exercisePhotos">
+  </div>
+  ${Object.keys(personalExercisePhotos).length?'<div class="row between"><span class="small">Установлено: '+Object.keys(personalExercisePhotos).length+'</span><button class="btn-sm" data-a="exercisePhotosClear">Вернуть стандартные</button></div>':""}
+  </section>
   <section class="card"><h2>Тема</h2><div class="seg" role="group" aria-label="Тема">${[["dark","Тёмная"],["light","Светлая"],["auto","Как в системе"]].map(([v,l])=>`<button aria-pressed="${(settings().theme||"dark")===v}" data-a="theme" data-v="${v}">${l}</button>`).join("")}</div>
    <div class="row">${Object.entries(ACCENTS).map(([id,a])=>{ const own=gm().accents.includes(id); return `<button class="chip" ${own?"":"disabled"} aria-pressed="${gm().accent===id}" data-a="accentSet" data-v="${id}" style="gap:6px"><i style="width:12px;height:12px;border-radius:50%;background:${a.a};display:inline-block"></i>${a.n}${own?"":" · закрыт"}</button>` }).join("")}</div>
    <p class="small muted" style="margin:0">Новые цвета выпадают из сундуков.</p></section>
@@ -1501,7 +1557,7 @@ function renderRest(){
 }
 function startRest(sec,label){ rest.total=sec; rest.end=Date.now()+sec*1000; rest.beeped=false; rest.label=label||""; renderRest() }
 // Проверка обновлений: build.py собирает docs/index.html и docs/version.txt для GitHub Pages
-const APP_VER="1797329212";
+const APP_VER="1797329468";
 async function checkUpdate(manual){ if(APP_VER.startsWith("__")){ if(manual) toast("Проверка обновлений работает в версии с сайта"); return false }
   try{ const v=(await (await fetch("version.txt?t="+Date.now(),{cache:"no-store"})).text()).trim(); if(/^\d+$/.test(v)&&v!==APP_VER&&+v>+APP_VER){ UI.newVer=true; render(); return true } if(manual) toast("У тебя последняя версия") }
   catch(e){ if(manual) toast("Нет связи. Проверь интернет и попробуй снова.") } return false }
@@ -1583,6 +1639,7 @@ function makeEx(wid,it){ const prev=prevFor(it.ex,wid); const n=it.sets||4; cons
   return {id:uid(),exId:it.ex,target:it.reps||"",rest:it.rest||120,alt:it.alt||[],note:it.note||"",...(it.ss?{ss:it.ss}:{}),...(hint?{hint:hint.add}:{}),
     sets:[...Array(n)].map((_,j)=>({w:hint?hint.w:(prev?.sets[j]?.w??prev?.sets[prev.sets.length-1]?.w??(workUnit(it.ex)==="кг"?workCur(it.ex):null)??""),r:"",done:false}))} }
 const ACT={
+  exercisePhotosClear:()=>clearPersonalPhotos(),
   stockOpen:d=>{UI.sheet={type:"stockOpen",key:d.key,id:d.id}},
   stockMore:d=>{UI.sheet={type:"stockMore",key:d.key}},
   stockEat:()=>{UI.sheet={type:"stockEat"}},
@@ -1775,6 +1832,7 @@ const ACT={
     try{ await Store.downloads.save({filename:fn,data}) }catch(e){ if(e?.code!=="declined"&&e?.code!=="cancelled") toast("Не удалось сохранить файл") } return false },
 };
 const CHG={
+  exercisePhotos:(d,t)=>importPersonalPhotos(t.files?.[0]),
   stockSelect:(d,t)=>{UI.sheet.id=t.value},stockPick:(d,t)=>{$("#mealCountLabel").style.display=t.value?"":"none";return false},
   sleep:(d,t)=>{day(d.day).sleep=t.value; saveDay(d.day); return false},
   drIngF:(d,t)=>{const items=UI.sheet.draft.items,j=+d.j,id=t.value;
@@ -1819,6 +1877,7 @@ window.addEventListener("hashchange",()=>{ const h=location.hash.slice(1); if(h=
 
 /* ---------- запуск ---------- */
 async function boot(){
+  loadPersonalPhotos();
   const h=location.hash.slice(1); if(h==="week"){ UI.tab="today"; UI.todayMode="week" } else if(TABS.some(t=>t[0]===h)) UI.tab=h;
   const C=window.claude; let db=null,user=null;
   if(C&&C.use){ [db,user]=await Promise.all([C.use("db"),C.use("user")]) }
