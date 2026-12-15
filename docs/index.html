@@ -312,10 +312,11 @@ async function clearPersonalPhotos(){
  try{await privatePhotoStore("clear");personalExercisePhotos=Object.create(null);toast("Вернул обычные миниатюры");render();}
  catch(e){toast("Не удалось удалить набор");}
 }
+const PHOTO_EX_GAZE=new Set(["back_row", "barbell_curl", "biceps_machine", "cable_lateral", "calf_raise", "chest_horiz", "chest_press", "cross_crunch", "db_incline", "db_seated_press", "delt_machine", "dips_machine", "hack_squat", "hammer", "hammer_press", "knee_raise", "lat_pull", "lateral_machine", "leg_ext", "leg_press", "ohp_machine", "pullup", "pushdown", "rear_delt", "rope_oh", "row_seated", "shoulder_machine", "shoulder_new", "tri_behind"]);
 function exThumb(id,size=""){
  const personal=personalExercisePhotos[id];
  if(personal) return '<span class="visual-thumb '+size+' visual-ex" aria-hidden="true"><img src="'+personal+'" alt="" width="216" height="216" loading="lazy" decoding="async" draggable="false"></span>';
- return visualThumb("ex",PHOTO_EX.has(id)?"alexey_"+id:"generic",size);
+ return visualThumb("ex",PHOTO_EX.has(id)?(PHOTO_EX_GAZE.has(id)?"alexey_v2_":"alexey_")+id:"generic",size);
 }
 
 /* ---------- справочник упражнений (из FullBody, FullBody1, FullBody2 и старого трекера) ---------- */
@@ -1556,7 +1557,7 @@ function renderRest(){
 }
 function startRest(sec,label){ rest.total=sec; rest.end=Date.now()+sec*1000; rest.beeped=false; rest.label=label||""; renderRest() }
 // Проверка обновлений: build.py собирает docs/index.html и docs/version.txt для GitHub Pages
-const APP_VER="1797332341";
+const APP_VER="1797359706";
 async function checkUpdate(manual){ if(APP_VER.startsWith("__")){ if(manual) toast("Проверка обновлений работает в версии с сайта"); return false }
   try{ const v=(await (await fetch("version.txt?t="+Date.now(),{cache:"no-store"})).text()).trim(); if(/^\d+$/.test(v)&&v!==APP_VER&&+v>+APP_VER){ UI.newVer=true; render(); return true } if(manual) toast("У тебя последняя версия") }
   catch(e){ if(manual) toast("Нет связи. Проверь интернет и попробуй снова.") } return false }
