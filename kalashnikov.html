@@ -226,7 +226,11 @@ const VIS_FOOD={
 const VIS_RULES=[
  [/овсяноблин|блин|панкейк/,"pancake"],[/несладкая овсянка|овсянка.*индейк/,"savory"],[/куриц.*круп|индейк.*круп|куриц.*рис|филе.*рис|куриц.*греч/,"lunch"],[/творог.*йогурт|творог.*банан/,"dessert"],[/овсяные хлопья/,"grain"],[/овсянка|каша/,"porridge"],[/эспрессо/,"espresso"],[/капучино|латте|кофе/,"coffee"],[/коктейль|шейк/,"shake"],[/хлебц|крекер/,"cracker"],[/банан/,"banana"],[/яйц/,"egg"],[/индейк/,"turkey"],[/куриц|курин/,"chicken"],[/творожный сыр/,"cream_cheese"],[/йогурт|сметан/,"cream"],[/творог/,"curd"],[/сыр/,"cheese"],[/молоко|кефир/,"milk"],[/греч/,"buckwheat"],[/булгур/,"bulgur"],[/рис/,"rice"],[/помидор.*огурец|салат/,"salad"],[/помидор|томат/,"tomato"],[/маринованн.*огур|солен.*огур/,"pickle"],[/огурец|огурц/,"cucumber"],[/салат|зелень/,"lettuce"],[/перец|халапеньо/,"pepper"],[/соус/,"sauce"],[/протеин/,"protein"],[/нектарин|персик|яблок/,"fruit"],[/орех/,"nuts"],[/макарон|паста/,"pasta"],[/рыб|лосос|семг/,"fish"],[/хлеб/,"cracker"],[/шоколад|печень|конфет/,"snack"]
 ];
-function visualFood(name,id){return (Object.prototype.hasOwnProperty.call(VIS_FOOD,id)?VIS_FOOD[id]:null)||VIS_RULES.find(([rx])=>rx.test(String(name||"").toLowerCase().replace(/ё/g,"е")))?.[1]||"meal"}
+function visualFood(name,id){
+ const n=String(name||"").toLowerCase().replace(/ё/g,"е");
+ if(/акти[\s-]*био|acti[\s-]*bio|akti[\s-]*bio/i.test(n)) return "actibio";
+ return (Object.prototype.hasOwnProperty.call(VIS_FOOD,id)?VIS_FOOD[id]:null)||VIS_RULES.find(([rx])=>rx.test(n))?.[1]||"meal";
+}
 const PHOTO_EX=new Set(["leg_curl", "leg_ext", "leg_press", "row_seated", "lat_pull", "pullover_machine", "db_incline", "hammer_press", "dips_machine", "bench", "chest_horiz", "shoulder_machine", "shoulder_new", "cable_lateral", "db_seated_press", "rear_delt", "scott", "barbell_curl", "hammer", "biceps_machine", "rope_oh", "pushdown", "tri_behind", "pullup", "pullup_assist", "back_row", "chest_press", "chest_machine", "smith_press", "lateral_machine", "ohp_machine", "cable_cross_rear", "delt_machine", "scott_machine", "hack_squat", "calf_raise", "knee_raise", "cross_crunch"]);
 function visualThumb(kind,key,size=""){
  const isEx=kind==="ex";
@@ -342,7 +346,8 @@ const RECIPES=[
   {n:"Творог с греческим йогуртом и ягодами",t:["Ужин"],items:[{f:"tvorog",g:200},{f:"greek",g:80},{f:["banana","nectarine"],g:120},{f:"whey",g:15},{f:"nuts",g:25}]},
 ];
 // Свои блюда и продукты хранятся в настройках: settings().myRecipes (список), settings().myFoods (продукты на 100 г)
-const allRecipes=()=>[...RECIPES,...(settings().myRecipes||[])];
+const recipeLabelKey=name=>String(name||"").normalize("NFKC").toLowerCase().replace(/ё/g,"е").replace(/^[\s«»"'“”]+|[\s«»"'“”]+$/g,"").replace(/\s+/g," ");
+const allRecipes=()=>[...RECIPES,...(settings().myRecipes||[])].filter(r=>recipeLabelKey(r.n)!=="сливочное пиво");
 const foodById=id=>FOOD[id]||settings().myFoods?.[id]||{n:"Продукт удалён",k:0,p:0,f:0,c:0};
 const canonicalFood=id=>id==="turkeySlice"?"turkey":id;
 const pieceDefault=id=>id==="banana"?120:canonicalFood(id)==="turkey"?45:0;
