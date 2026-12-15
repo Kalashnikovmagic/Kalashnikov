@@ -263,7 +263,8 @@ function visualThumb(kind,key,size=""){
  return '<span class="visual-thumb '+size+(isEx?' visual-ex':'')+'" aria-hidden="true"><img src="'+src+'" alt="" width="216" height="216" loading="lazy" decoding="async" draggable="false"></span>';
 }
 const foodThumb=(name,id,size)=>visualThumb("food",visualFood(name,id),size);
-const exThumb=(id,size)=>visualThumb("ex",PHOTO_EX.has(id)?id:"generic",size);
+const EX_PHOTO_VARIANTS=Object.freeze({chest_press:"chest_press_v2",chest_machine:"chest_machine_red_bench",delt_machine:"delt_machine_matrix"});
+const exThumb=(id,size)=>visualThumb("ex",PHOTO_EX.has(id)?(EX_PHOTO_VARIANTS[id]||id):"generic",size);
 
 /* ---------- справочник упражнений (из FullBody, FullBody1, FullBody2 и старого трекера) ---------- */
 const EX = {
@@ -1495,7 +1496,7 @@ function renderRest(){
 }
 function startRest(sec,label){ rest.total=sec; rest.end=Date.now()+sec*1000; rest.beeped=false; rest.label=label||""; renderRest() }
 // Проверка обновлений: build.py собирает docs/index.html и docs/version.txt для GitHub Pages
-const APP_VER="1797327464";
+const APP_VER="1797328893";
 async function checkUpdate(manual){ if(APP_VER.startsWith("__")){ if(manual) toast("Проверка обновлений работает в версии с сайта"); return false }
   try{ const v=(await (await fetch("version.txt?t="+Date.now(),{cache:"no-store"})).text()).trim(); if(/^\d+$/.test(v)&&v!==APP_VER&&+v>+APP_VER){ UI.newVer=true; render(); return true } if(manual) toast("У тебя последняя версия") }
   catch(e){ if(manual) toast("Нет связи. Проверь интернет и попробуй снова.") } return false }

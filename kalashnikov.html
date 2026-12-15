@@ -235,7 +235,8 @@ function visualThumb(kind,key,size=""){
  return '<span class="visual-thumb '+size+(isEx?' visual-ex':'')+'" aria-hidden="true"><img src="'+src+'" alt="" width="216" height="216" loading="lazy" decoding="async" draggable="false"></span>';
 }
 const foodThumb=(name,id,size)=>visualThumb("food",visualFood(name,id),size);
-const exThumb=(id,size)=>visualThumb("ex",PHOTO_EX.has(id)?id:"generic",size);
+const EX_PHOTO_VARIANTS=Object.freeze({chest_press:"chest_press_v2",chest_machine:"chest_machine_red_bench",delt_machine:"delt_machine_matrix"});
+const exThumb=(id,size)=>visualThumb("ex",PHOTO_EX.has(id)?(EX_PHOTO_VARIANTS[id]||id):"generic",size);
 
 /* ---------- справочник упражнений (из FullBody, FullBody1, FullBody2 и старого трекера) ---------- */
 const EX = {
