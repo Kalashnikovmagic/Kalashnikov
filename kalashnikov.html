@@ -1872,3 +1872,117 @@ async function boot(){
 }
 boot();
 </script>
+
+<!-- Motion is a local, opt-in presentation layer. No changes to the store or data schema. -->
+<style>
+html[data-kmotion]{--tint:146,255,170;--mist:21,190,99;--bg:#060b11!important;--surface:#141d24!important;--surface2:#222d35!important;--ink:#f3f8f6!important;--muted:#a6b6bd!important;--line:#e4faff20!important;--accent:rgb(var(--tint))!important;--accent-ink:#08120e!important;--hl:var(--accent)!important;--green:var(--accent)!important;--glow:rgba(var(--mist),.24)!important;--accent-soft:rgba(var(--tint),.13)!important;--green-soft:var(--accent-soft)!important;--red:#ff9c98!important;--red-soft:#49232a!important;--yellow:#ffe3a8!important;color-scheme:dark!important}
+html[data-kmotion=amber]{--tint:255,145,78;--mist:250,77,13}
+html[data-kmotion=violet]{--tint:210,173,255;--mist:135,65,245}
+[data-kmotion] body{min-height:100dvh;background:none;isolation:isolate;padding-bottom:calc(106px + env(safe-area-inset-bottom))}
+[data-kmotion] body:after{content:"";position:fixed;inset:-9%;pointer-events:none;z-index:-1;background:radial-gradient(ellipse 66% 40% at 20% 11%,rgba(var(--mist),.55),transparent),radial-gradient(ellipse 59% 46% at 90% 85%,rgba(var(--mist),.32),transparent),linear-gradient(140deg,#081019,#05080e);animation:kmGlow 18s ease-in-out infinite alternate}
+@keyframes kmGlow{to{transform:translate(4%,4%) scale(1.05)}}
+[data-kmotion] #app{gap:12px}
+[data-kmotion] :is(.card:not(.flat),.pick,.kpi,.banner,.seg,.kmHero){border:1px solid #e6ffff29;background:linear-gradient(125deg,#ffffff0c,#ffffff02),#0b121bb0;box-shadow:inset 0 1px #ffffff0b,0 6px 24px #0001;border-radius:17px}
+[data-kmotion] .card .card{background:#ffffff06;box-shadow:none}
+[data-kmotion] #app>header{padding:16px;border-radius:19px;border:1px solid #ffffff36;background:radial-gradient(ellipse 100% 160% at 0% 0%,rgba(var(--mist),.74),transparent),linear-gradient(115deg,#ffffff16,#09121cad)}
+[data-kmotion] #app>header h1{font-size:clamp(26px,7vw,34px);line-height:1.18}
+[data-kmotion] .eyebrow{color:var(--hl);font-size:10px;letter-spacing:.18em}
+[data-kmotion] header .eyebrow{color:#effff5cc}
+[data-kmotion] #app>.kmHero{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center}
+[data-kmotion] #app>.kmHero h1{font-size:clamp(38px,11vw,57px);letter-spacing:-.04em;margin:4px 0}
+[data-kmotion] .kmHero h1 span{color:var(--hl)}
+[data-kmotion] .kmHero>.row{grid-column:1/-1;flex-wrap:nowrap}
+[data-kmotion] .kmHero .icon-btn{min-width:36px;border-radius:50%;border:1px solid #ffffff30;color:white;background:#08121b38}
+[data-kmotion] .kmCount{margin-left:auto;font-size:12px;font-weight:600;letter-spacing:.02em}
+[data-kmotion] .kmDial{grid-row:1;grid-column:2;display:grid;place-items:center}
+[data-kmotion] svg circle[stroke-dasharray]{filter:drop-shadow(0 0 3px rgba(var(--tint),.55))}
+[data-kmotion] h2{font-size:17px;letter-spacing:.04em}
+[data-kmotion] .card>h2:first-child,[data-kmotion] .card>.row:first-child>h2{display:flex;align-items:center;gap:9px}
+[data-kmotion] .card h2:before{content:"";width:4px;height:15px;flex:none;border-radius:4px;background:var(--hl);box-shadow:0 0 10px rgba(var(--tint),.55)}
+[data-kmotion] .card h2{display:flex;align-items:center;gap:8px}
+[data-kmotion] .kpi .v{color:var(--hl);font-size:24px}
+[data-kmotion] .meter{height:6px;background:#ffffff17}
+[data-kmotion] .meter:not(.over) i{background:linear-gradient(90deg,rgba(var(--tint),.5),var(--accent));box-shadow:0 0 10px var(--glow)}
+[data-kmotion] .seg{border-radius:24px;padding:4px;box-shadow:none}
+[data-kmotion] .seg button{border-radius:20px;min-height:34px}
+[data-kmotion] .seg button[aria-pressed=true]{background:#f5fff9;color:#08110e;box-shadow:0 0 15px rgba(var(--tint),.28)}
+[data-kmotion] .box{border-radius:50%;border-color:#ffffff60}
+[data-kmotion] .box[aria-checked=true],[data-kmotion] .btn-primary,[data-kmotion] .pickrow button[aria-pressed=true]{background:linear-gradient(145deg,color-mix(in srgb,var(--accent),white 16%),var(--accent));color:var(--accent-ink);box-shadow:0 0 14px rgba(var(--tint),.23)}
+[data-kmotion] .btn-primary{border-radius:22px}
+[data-kmotion] :is(input:not([type=range]):not([type=checkbox]),textarea,select){background:#172029;border-color:#ffffff21;color:var(--ink)}
+[data-kmotion] .pick{padding:14px}
+[data-kmotion] .sheet{background:linear-gradient(155deg,rgba(var(--mist),.17),transparent 30%),#0c131c;border:1px solid var(--line);border-bottom:0;border-radius:24px 24px 0 0}
+[data-kmotion] .sheet-bg{backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px)}
+[data-kmotion] nav.tabs{bottom:calc(7px + env(safe-area-inset-bottom));margin:auto;width:calc(100% - 16px);max-width:628px;border:1px solid #ffffff27;border-radius:25px;padding:5px;background:#0d141dee;backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);box-shadow:0 10px 32px #0007}
+[data-kmotion] nav.tabs button{border-radius:19px;min-width:0;font-size:clamp(9px,2.65vw,11px);padding:7px 0}
+[data-kmotion] nav.tabs button[aria-current=page]{background:var(--accent-soft);color:var(--hl)}
+[data-kmotion] .restbar{bottom:calc(76px + env(safe-area-inset-bottom))}
+[data-kmotion] button{transition:transform .18s,background-color .2s,box-shadow .3s}
+[data-kmotion] button:active{transform:scale(.965)}
+.kmChoice{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.kmChoice button{gap:7px;border:1px solid var(--line);min-height:44px;font-size:13px;padding:7px}
+.kmChoice i{display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--tone);box-shadow:0 0 11px var(--tone)}
+.kmChoice button[aria-pressed=true]{border-color:var(--hl);color:var(--hl)}
+@media(prefers-reduced-motion:reduce){[data-kmotion] body:after,[data-kmotion] button{animation:none;transition:none}}
+</style>
+<script>
+(()=>{
+ const root=document.documentElement,app=document.getElementById('app'),key='kalashnikov.ui.motion.v1'
+ const options=[['classic','Прежний','#aaa'],['forest','Лес','#92ffaa'],['amber','Закат','#ff914e'],['violet','Сирень','#d2adff']]
+ const reduced=matchMedia('(prefers-reduced-motion:reduce)')
+ let mode='classic',prev='',meters=[],arcs=[],checks=new Set()
+ const all=(q,x=app)=>Array.from(x.querySelectorAll(q))
+ const animate=(el,frames,duration=420,delay=0)=>{if(el?.animate&&!reduced.matches)el.animate(frames,{duration,delay,fill:'backwards',easing:'cubic-bezier(.18,.85,.25,1)'})}
+ function select(value,remember){
+   if(!options.some(o=>o[0]===value))value='classic'
+   mode=value
+   if(mode==='classic')root.removeAttribute('data-kmotion')
+   else root.dataset.kmotion=mode
+   if(remember)try{localStorage.setItem(key,mode)}catch{}
+   sync()
+ }
+ function sync(){all('[data-km]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.km===mode)))}
+ function route(){
+   const value=location.hash.slice(1)
+   if(value!=='classic'&&value!=='motion')return
+   select(value==='classic'?'classic':'forest',true)
+   try{history.replaceState(null,'',location.pathname+location.search)}catch{}
+ }
+ function paint(){
+   const more=app.querySelector('[data-a="more"][data-v="settings"]')?.closest('.menu')
+   const label=all('.eyebrow').find(n=>n.textContent==='Оформление')
+   if((more||label)&&!app.querySelector('.kmChoice')){
+     const panel=document.createElement('section')
+     panel.className='card'
+     panel.innerHTML='<h2>Интерфейс · Motion</h2><div class="kmChoice" role="group" aria-label="Стиль интерфейса">'+options.map(([id,name,tone])=>'<button type="button" data-km="'+id+'"><i style="--tone:'+tone+'"></i>'+name+'</button>').join('')+'</div><div class="small muted">«Прежний» возвращает твою тему и цвет. Выбор действует только на этом устройстве.</div>'
+     ;(more||label).after(panel);sync()
+   }
+   if(mode==='classic')return
+   const head=app.querySelector('header:has([data-a="dayShift"])')
+   const list=app.querySelector('[data-enter="addTask"]')?.closest('.card')
+   const status=list?.querySelector('.chip')?.textContent?.match(/(\d+) из (\d+)/)
+   if(head&&status&&head.querySelector('h1')&&!head.classList.contains('kmHero')){
+     const h=head.querySelector('h1'),parts=h.textContent.trim().split(' '),p=+status[2]?+status[1]/+status[2]:0
+     head.classList.add('kmHero')
+     h.textContent=parts.shift()+' '
+     const span=document.createElement('span');span.textContent=parts.join(' ');h.append(span)
+     const dial=document.createElement('div');dial.className='kmDial';dial.innerHTML=ring(p,78);head.append(dial)
+     head.querySelector('.row')?.insertAdjacentHTML('beforeend','<span class="kmCount">Выполнено · '+status[0]+'</span>')
+   }
+   const view=[mode,document.querySelector('#tabs [aria-current=page]')?.dataset.v,app.querySelector('h1')?.textContent,...all('.seg button[aria-pressed=true]').slice(0,1).map(b=>b.textContent)].join('|')
+   const change=prev!==view
+   if(change)all(':scope > header,:scope > .card,:scope > .menu,:scope > .seg,:scope > .banner').slice(0,9).forEach((el,i)=>animate(el,[{opacity:0,translate:'0 12px'},{opacity:1,translate:'0 0'}],440,i*30))
+   meters=all('.meter i').map((el,i)=>{const end=el.style.width,start=change?'0%':meters[i]||'0%';if(end&&start!==end)animate(el,[{width:start},{width:end}],580);return end})
+   arcs=all('circle[stroke-dasharray][stroke="var(--hl)"]').map((el,i)=>{const end=el.getAttribute('stroke-dasharray'),start=change?null:arcs[i];if(start!==end&&end.split(' ').length===2)animate(el,[{strokeDasharray:start||'0 '+end.split(' ')[1]},{strokeDasharray:end}],700);return end})
+   const next=new Set()
+   all('.box[aria-checked=true]').forEach(el=>{let k=el.dataset.a+':'+el.dataset.id;next.add(k);if(!change&&!checks.has(k))animate(el,[{scale:'.6'},{scale:'1.21',offset:.45},{scale:'1'}],430)})
+   checks=next;prev=view
+ }
+ try{select(localStorage.getItem(key),false)}catch{}
+ route()
+ window.addEventListener('hashchange',()=>{route();if(mode==='classic'&&app.querySelector('.kmHero'))render();else paint()})
+ app.addEventListener('click',e=>{const b=e.target.closest('[data-km]');if(!b)return;select(b.dataset.km,true);paint()})
+ new MutationObserver(()=>{try{paint()}catch{select('classic',true)}}).observe(app,{childList:true})
+ paint()
+})()
+</script>
